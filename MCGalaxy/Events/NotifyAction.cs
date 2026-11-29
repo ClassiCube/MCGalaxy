@@ -3,7 +3,7 @@ using BlockID = System.UInt16;
 
 namespace MCGalaxy.Events.PlayerEvents {
     public enum NotifyActionType {
-        BlockListSelected, BlockListToggled,
+        InventorySelected, InventoryToggled,
         LevelSaved,
         Respawned, SetSpawn,
         TexturePackChanged, TexturePackPromptResponse,
@@ -27,11 +27,11 @@ namespace MCGalaxy.Events.PlayerEvents {
 
             NotifyAction action;
             switch (type) {
-                case NotifyActionType.BlockListSelected:
-                    action = new NotifyActionBlockListSelected(type, Block.FromRaw((BlockID)value));
+                case NotifyActionType.InventorySelected:
+                    action = new NotifyActionInventorySelected(type, Block.FromRaw((BlockID)value));
                     break;
-                case NotifyActionType.BlockListToggled:
-                    action = new NotifyActionBlockListToggled(type, value);
+                case NotifyActionType.InventoryToggled:
+                    action = new NotifyActionInventoryToggled(type, value);
                     break;
                 case NotifyActionType.LevelSaved:
                     action = new NotifyActionLevelSaved(type, value);
@@ -60,15 +60,15 @@ namespace MCGalaxy.Events.PlayerEvents {
             return action;
         }
     }
-    public class NotifyActionBlockListSelected : NotifyAction {
+    public class NotifyActionInventorySelected : NotifyAction {
         public override string valueString { get { return selectedBlock.ToString(); } }
         public BlockID selectedBlock { get { return (BlockID)value; } }
-        public NotifyActionBlockListSelected(NotifyActionType type, object value) : base(type, value) { }
+        public NotifyActionInventorySelected(NotifyActionType type, object value) : base(type, value) { }
     }
-    public class NotifyActionBlockListToggled : NotifyAction {
-        public override string valueString { get { return OpenedBlockMenu.ToString(); } }
-        public bool OpenedBlockMenu { get { return (ushort)value > 0 ? true : false; } }
-        public NotifyActionBlockListToggled(NotifyActionType type, object value) : base(type, value) { }
+    public class NotifyActionInventoryToggled : NotifyAction {
+        public override string valueString { get { return OpenedInventory.ToString(); } }
+        public bool OpenedInventory { get { return (ushort)value > 0 ? true : false; } }
+        public NotifyActionInventoryToggled(NotifyActionType type, object value) : base(type, value) { }
     }
     public class NotifyActionLevelSaved : NotifyAction {
         public override string valueString { get { return ""; } }
