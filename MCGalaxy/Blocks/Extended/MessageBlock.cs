@@ -148,8 +148,8 @@ namespace MCGalaxy.Blocks.Extended {
                                              "WHERE X=@0 AND Y=@1 AND Z=@2", x, y, z);
             if (msg == null) return null;
 
-            msg = msg.Trim().Replace("\\'", "\'");
             msg = msg.Cp437ToUnicode();
+            msg = msg.Trim().Replace("\\'", "\'");
             return msg;
         }
         
