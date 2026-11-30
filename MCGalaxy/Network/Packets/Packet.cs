@@ -708,11 +708,11 @@ namespace MCGalaxy.Network
             return buffer;
         }
 
-        public static byte[] ToggleBlockList(bool toggle)
+        public static byte[] ToggleBlockList(bool open)
         {
             byte[] buffer = new byte[2];
             buffer[0] = Opcode.CpeToggleBlockList;
-            buffer[1] = (byte)(toggle ? 1 : 0);
+            buffer[1] = (byte)(open ? 0 : 1); //Protocol dictates that 0 Opens list, 1 closes
             return buffer;
         }
 

@@ -628,11 +628,11 @@ namespace MCGalaxy.Network
             return true;
         }
 
-        public override bool SendToggleBlockList(bool toggle)
+        public override bool SendToggleBlockList(bool open)
         {
             if (!Supports(CpeExt.ToggleBlockList)) return false;
 
-            Send(Packet.ToggleBlockList(toggle));
+            Send(Packet.ToggleBlockList(open));
             return true;
         }
         #endregion
