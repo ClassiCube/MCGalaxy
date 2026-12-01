@@ -66,8 +66,8 @@ namespace MCGalaxy.Events.PlayerEvents {
         public NotifyActionInventorySelected(NotifyActionType type, object value) : base(type, value) { }
     }
     public class NotifyActionInventoryToggled : NotifyAction {
-        public override string valueString { get { return OpenedInventory.ToString(); } }
-        public bool OpenedInventory { get { return (ushort)value > 0 ? true : false; } }
+        public override string valueString { get { return openedInventory.ToString(); } }
+        public bool openedInventory { get { return (ushort)value > 0 ? true : false; } }
         public NotifyActionInventoryToggled(NotifyActionType type, object value) : base(type, value) { }
     }
     public class NotifyActionLevelSaved : NotifyAction {
