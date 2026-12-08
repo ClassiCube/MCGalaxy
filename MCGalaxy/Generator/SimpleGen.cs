@@ -42,6 +42,8 @@ namespace MCGalaxy.Generator
             lvl.Config.EdgeLevel = grassHeight;
             int grassY = grassHeight - 1;
 
+            lvl.spawny = (ushort)(grassHeight + 1); //Nicer not to spawn high up in the air
+
             fixed (byte* ptr = lvl.blocks) 
             {
                 if (grassY > 0)
