@@ -104,6 +104,9 @@ namespace MCGalaxy.Events.ServerEvents
     
     public delegate void OnChat(ChatScope scope, Player source, ref string msg, 
                                 object arg, ref ChatMessageFilter filter, bool relay);
+    /// <summary>
+    /// Called after PlayerEvents.OnPlayerChat if OnPlayerChat was not cancelled. This event cannot be cancelled. See OnChatEventCancelable to do that.
+    /// </summary>
     public sealed class OnChatEvent : IEvent<OnChat> 
     {       
         public static void Call(ChatScope scope, Player source, ref string msg, 
@@ -112,6 +115,29 @@ namespace MCGalaxy.Events.ServerEvents
             for (int i = 0; i < items.Length; i++) 
             {
                 try { items[i].method(scope, source, ref msg, arg, ref filter, relay); } 
+                catch (Exception ex) { LogHandlerException(ex, items[i]); }
+            }
+        }
+    }
+    public delegate void OnChatCancelable(ChatScope scope, Player source, ref string msg, 
+                                object arg, ref ChatMessageFilter filter, bool relay, ref bool cancel);
+    /// <summary>
+    /// Same as OnChatEvent, but runs right before it and may be canceled. Separate event for plugin backwards compatability.
+    /// </summary>
+    /// <remarks>
+    /// Once a handler has set canceled to true, the remaining handlers will not be called for this invocation of the event.
+    /// </remarks>
+    public sealed class OnChatEventCancelable : IEvent<OnChatCancelable> 
+    {       
+        public static void Call(ChatScope scope, Player source, ref string msg, 
+                                object arg, ref ChatMessageFilter filter, bool relay, ref bool cancel) {
+            IEvent<OnChatCancelable>[] items = handlers.Items;
+            for (int i = 0; i < items.Length; i++) 
+            {
+                try {
+                    items[i].method(scope, source, ref msg, arg, ref filter, relay, ref cancel);
+                    if (cancel) { return; } //If a handler cancels, the remaining handlers shouldn't run
+                } 
                 catch (Exception ex) { LogHandlerException(ex, items[i]); }
             }
         }
