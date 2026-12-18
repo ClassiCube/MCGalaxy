@@ -23,7 +23,7 @@ namespace MCGalaxy.Core {
     internal static class ChatHandler {
         
         internal static void HandleOnChat(ChatScope scope, Player source, ref string msg, 
-                                          object arg, ref ChatMessageFilter filter, bool irc) {
+                                          object arg, ref ChatMessageFilter filter, bool irc, ref bool cancel) {
             string text = msg.Replace("λFULL", source.name).Replace("λNICK", source.name);
             LogType logType = LogType.PlayerChat;
             

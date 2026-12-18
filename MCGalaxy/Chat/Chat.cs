@@ -199,10 +199,8 @@ namespace MCGalaxy {
             if (Server.Config.ProfanityFiltering) msg = ProfanityFilter.Parse(msg);
             
             bool cancel = false;
-            OnChatEventCancelable.Call(scope, source, ref msg, arg, ref filter, relay, ref cancel);
+            OnChatEvent.Call(scope, source, ref msg, arg, ref filter, relay, ref cancel);
             if (cancel) return;
-
-            OnChatEvent.Call(scope, source, ref msg, arg, ref filter, relay);
 
             foreach (Player pl in players) 
             {

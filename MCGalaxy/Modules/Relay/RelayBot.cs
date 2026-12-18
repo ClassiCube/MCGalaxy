@@ -306,7 +306,7 @@ namespace MCGalaxy.Modules.Relay
         }
         
         void OnChat(ChatScope scope, Player source, ref string msg,
-                        object arg, ref ChatMessageFilter filter, bool relay) {
+                        object arg, ref ChatMessageFilter filter, bool relay, ref bool cancel) {
             if (!relay) return;
             
             string text = PrepareMessage(msg);
