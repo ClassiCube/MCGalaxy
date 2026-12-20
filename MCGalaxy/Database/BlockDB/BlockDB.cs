@@ -213,11 +213,11 @@ namespace MCGalaxy.DB
         
                 
         static FileStream OpenWrite(string path) { 
-            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite); 
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete); 
         }
         
         static FileStream OpenRead(string path) {
-            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite); 
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); 
         }
     }
 }
