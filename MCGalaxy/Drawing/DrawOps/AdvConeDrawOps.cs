@@ -34,8 +34,8 @@ namespace MCGalaxy.Drawing.Ops
         
         public override long BlocksAffected(Level lvl, Vec3S32[] marks) {
             long R = Radius, H = Height;
-            double outer = (int)(Math.PI / 3 * (R * R * H));
-            double inner = (int)(Math.PI / 3 * ((R - 1) * (R - 1) * (H - 1)));
+            double outer = ShapedDrawOp.ConeVolume(R,     R,     H    );
+            double inner = ShapedDrawOp.ConeVolume(R - 1, R - 1, H - 1);
             return (long)(outer - inner);
         }
         
@@ -71,7 +71,7 @@ namespace MCGalaxy.Drawing.Ops
         
         public override long BlocksAffected(Level lvl, Vec3S32[] marks) {
             long R = Radius, H = Height;
-            return (long)(Math.PI / 3 * (R * R * H));
+            return (long)ShapedDrawOp.ConeVolume(R, R, H);
         }
         
         public override void Perform(Vec3S32[] marks, Brush brush, DrawOpOutput output) {
