@@ -107,14 +107,11 @@ namespace MCGalaxy.Commands.World
             LevelConfig cfg = LevelInfo.GetConfig(map, out lvl);
             int offset = args.Length == 1 ? 0 : 1;
             
-            AccessController access;
-            if (lvl == null) {
-                access = new LevelAccessController(cfg, map, IsVisit);
-            } else {
-                access = IsVisit ? lvl.VisitAccess : lvl.BuildAccess;
-            }
+            AccessController access = GetController(lvl, cfg, map);
             Do(p, args, offset, max, access, data, lvl);
         }
+        
+        protected abstract AccessController GetController(Level lvl, LevelConfig cfg, string map);
 
         public override void Help(Player p) {
             string action = IsVisit ? "visit" : "build on";
@@ -143,6 +140,10 @@ namespace MCGalaxy.Commands.World
         public override CommandPerm[] ExtraPerms {
             get { return new[] { new CommandPerm(LevelPermission.Operator, "bypass max build rank restriction") }; }
         }
+        
+        protected override AccessController GetController(Level lvl, LevelConfig cfg, string map) {
+            return lvl != null ? lvl.BuildAccess : new LevelBuildAccessController(cfg, map);
+        }
     }
     
     public sealed class CmdPermissionVisit : LevelPermissionCmd
@@ -156,6 +157,10 @@ namespace MCGalaxy.Commands.World
         }
         public override CommandPerm[] ExtraPerms {
             get { return new[] { new CommandPerm(LevelPermission.Operator, "bypass max visit rank restriction") }; }
+        }
+        
+        protected override AccessController GetController(Level lvl, LevelConfig cfg, string map) {
+            return lvl != null ? lvl.VisitAccess : new LevelVisitAccessController(cfg, map);
         }
     }
 }

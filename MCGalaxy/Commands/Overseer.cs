@@ -136,7 +136,7 @@ namespace MCGalaxy.Commands.World {
                 p.Message("To delete your current map, type &T/{0} delete", commandShortcut);
                 return;
             }
-            UseCommand(p, "DeleteLvl", p.level.name);
+            Command.Find("DeleteLvl").Use(p, p.level.name);
         }
 
         static string[] allowHelp = new string[] {
@@ -169,7 +169,9 @@ namespace MCGalaxy.Commands.World {
         }
         static void _HandlePerm(Player p, string message, string action, string cmd, string prefix) {
             if (message.Length == 0) { p.Message("&WYou need to type a player name to {0}.", action); return; }
-            UseCommand(p, cmd, prefix + message);
+            
+            message = p.level.name + " " + prefix + message;
+            Command.Find(cmd).Use(p, message);
         }
 
         static string[] blockPropsHelp = new string[] {
@@ -179,7 +181,8 @@ namespace MCGalaxy.Commands.World {
         };
         static void HandleBlockProps(Player p, string message) {
             if (message.Length == 0) { p.MessageLines(blockPropsHelp); return; }
-            UseCommand(p, "BlockProperties", "level " + message);
+            
+            Command.Find("BlockProperties").Use(p, "level " + message);
         }
 
         static string[] envHelp = new string[] {
@@ -381,8 +384,9 @@ namespace MCGalaxy.Commands.World {
                 p.Message("See &T/help pervisit &Sfor how to use this command, but don't include [level].");
                 return;
             }
+            
             message = p.level.name + " " + message;
-            UseCommand(p, "PerVisit", message);
+            Command.Find("PerVisit").Use(p, message);
         }
 
         static string[] perbuildHelp = new string[] {
@@ -394,8 +398,9 @@ namespace MCGalaxy.Commands.World {
                 p.Message("See &T/help perbuild &Sfor how to use this command, but don't include [level].");
                 return;
             }
+            
             message = p.level.name + " " + message;
-            UseCommand(p, "PerBuild", message);
+            Command.Find("PerBuild").Use(p, message);
         }
 
         static string[] textureHelp = new string[] {
@@ -404,8 +409,9 @@ namespace MCGalaxy.Commands.World {
         };
         
         static void HandleTexture(Player p, string message) {
-            if (message.Length == 0) { message = "normal"; }
-            UseCommand(p, "Texture", "levelzip " + message);
+            if (message.Length == 0) message = "normal";
+            
+            Command.Find("Texture").Use(p, "levelzip " + message);
         }
 
         static string[] presetHelp = new string[] {
@@ -421,7 +427,7 @@ namespace MCGalaxy.Commands.World {
             "&T/os setspawn &H- Sets the map's spawn point to your current position.",
         };
         static void HandleSpawn(Player p, string unused) {
-            UseCommand(p, "SetSpawn", "");
+            Command.Find("SetSpawn").Use(p, "");
         }
 
         static string[] plotHelp = new string[] {
@@ -451,7 +457,7 @@ namespace MCGalaxy.Commands.World {
             "&H  If you want to save a specific state to restore later.",
         };
         static void HandleSave(Player p, string unused) {
-            UseCommand(p, "Save", "");
+            Command.Find("Save").Use(p, "");
         }
 
         static string[] renameHelp = new string[] {
@@ -478,7 +484,7 @@ namespace MCGalaxy.Commands.World {
                 p.Message("Your os name must be {0} characters or fewer.", MAX_LENGTH);
                 return;
             }
-            UseCommand(p, "RenameLvl", p.level.name + " " + GetLevelName(p, args));
+            Command.Find("RenameLvl").Use(p, p.level.name + " " + GetLevelName(p, args));
         }
         
         static string[] restoreHelp = new string[] {
@@ -487,7 +493,7 @@ namespace MCGalaxy.Commands.World {
             "&H  Use without a number to see total backup count.",
         };
         static void HandleRestore(Player p, string args) {
-            UseCommand(p, "Restore", args);
+            Command.Find("Restore").Use(p, args);
         }
 
         static string[] listHelp = new string[] {
@@ -627,7 +633,7 @@ namespace MCGalaxy.Commands.World {
                 HandleUnban(p, name);
             } else if (cmd == "LIST") {
                 p.Message("To see a list of zones in a level, use &T/zonelist");
-                UseCommand(p, "ZoneList", name);
+                Command.Find("ZoneList").Use(p, name);
             } else if (cmd == "BLACKLIST") {
                 p.Message("To see who is disallowed from visiting, use &T/mapinfo");
             } else {

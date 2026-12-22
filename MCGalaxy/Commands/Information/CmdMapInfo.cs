@@ -60,8 +60,8 @@ namespace MCGalaxy.Commands.Info
             }
 
             // shouldn't be able to see env of levels can't vsit
-            if (env && map.Length > 0 && !info.Visit.CheckDetailed(p, data.Rank)) {
-                p.Message("Hence, you cannot see its environment settings"); return;
+            if (env && map.Length > 0) {
+                if (!info.Visit.CheckAction(p, data.Rank, "see its environment settings")) return;
             }
             
             if (env) ShowEnv(p, info, info.Config);
@@ -216,8 +216,8 @@ namespace MCGalaxy.Commands.Info
                 cfg.Load(path);
                 
                 Config = cfg;
-                Visit = new LevelAccessController(cfg, map, true);
-                Build = new LevelAccessController(cfg, map, false);
+                Visit = new LevelVisitAccessController(cfg, map);
+                Build = new LevelBuildAccessController(cfg, map);
             }
             
             public int Get(EnvProp i) {

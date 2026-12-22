@@ -20,11 +20,11 @@ using System.Collections.Generic;
 using System.Text;
 using MCGalaxy.Commands;
 
-namespace MCGalaxy {
-    
+namespace MCGalaxy 
+{    
     /// <summary> Encapuslates access permissions (visit or build) for a level/zone. </summary>
-    public abstract class AccessController {
-        
+    public abstract class AccessController 
+    {        
         public abstract LevelPermission Min { get; set; }
         public abstract LevelPermission Max { get; set; }
         /// <summary> List of players who are always allowed to access. </summary>
@@ -91,6 +91,13 @@ namespace MCGalaxy {
             return false;
         }
         
+        public virtual bool CheckAction(Player p, LevelPermission plRank, string action) {
+            if (p.IsConsole || CheckDetailed(p, plRank)) return true;
+            
+            p.Message("Hence, you cannot {0}.", action);
+            return false;
+        }
+        
         /// <summary>
         /// For binary compatibility with plugins
         /// </summary>
@@ -137,7 +144,8 @@ namespace MCGalaxy {
         
 
         public bool SetMin(Player p, LevelPermission plRank, Level lvl, Group grp) {
-            if (!CheckRank(p, plRank, grp.Permission, false)) return false;
+            if (!CheckAction(p, plRank, "change the min " + Type + " rank")) return false;
+            if (!CanSetMinRank(p, plRank, grp.Permission)) return false;
             
             Min = grp.Permission;
             OnPermissionChanged(p, lvl, grp, "Min ");
@@ -145,7 +153,8 @@ namespace MCGalaxy {
         }
 
         public bool SetMax(Player p, LevelPermission plRank, Level lvl, Group grp) {
-            if (!CheckRank(p, plRank, grp.Permission, true)) return false;
+            if (!CheckAction(p, plRank, "change the max " + Type + " rank")) return false;
+            if (!CanSetMaxRank(p, plRank, grp.Permission)) return false;
 
             Max = grp.Permission;
             OnPermissionChanged(p, lvl, grp, "Max ");
@@ -153,7 +162,9 @@ namespace MCGalaxy {
         }
 
         public bool Whitelist(Player p, LevelPermission plRank, Level lvl, string target) {
-            if (!CheckList(p, plRank, target, true)) return false;
+            if (!CheckAction(p, plRank, "modify the " + Type + " whitelist")) return false;
+            if (!CanWhitelist(p, plRank, target)) return false;
+            
             if (Whitelisted.CaselessContains(target)) {
                 p.Message("{0} &Sis already whitelisted.", p.FormatNick(target));
                 return true;
@@ -169,7 +180,9 @@ namespace MCGalaxy {
         }
         
         public bool Blacklist(Player p, LevelPermission plRank, Level lvl, string target) {
-            if (!CheckList(p, plRank, target, false)) return false;
+            if (!CheckAction(p, plRank, "modify the " + Type + " blacklist")) return false;
+            if (!CanBlacklist(p, plRank, target)) return false;
+            
             if (Blacklisted.CaselessContains(target)) {
                 p.Message("{0} &Sis already blacklisted.", p.FormatNick(target));
                 return true;
@@ -202,81 +215,58 @@ namespace MCGalaxy {
         
         protected abstract void ApplyChanges(Player p, Level lvl, string msg);
         
-        bool CheckRank(Player p, LevelPermission plRank, LevelPermission perm, bool max) {
-            string mode = max ? "max" : "min";
-            if (!CheckDetailed(p, plRank)) {                
-                p.Message("&WHence you cannot change the {1} {0} rank.", Type, mode); return false;
-            }
+        
+        protected virtual bool CanSetMinRank(Player p, LevelPermission plRank, LevelPermission perm) {
+            if (perm <= plRank) return true;
             
-            if (perm <= plRank || max && perm == LevelPermission.Nobody) return true;          
-            p.Message("&WYou cannot change the {1} {0} rank of {2} &Wto a rank higher than yours.",
-                      Type, mode, ColoredName);
+            p.Message("&WYou cannot change the min {0} rank of {1} &Wto a rank higher than yours.",
+                      Type, ColoredName);
             return false;
         }
         
-        bool CheckList(Player p, LevelPermission plRank, string name, bool whitelist) {
-            if (!CheckDetailed(p, plRank)) {
-                string mode = whitelist ? "whitelist" : "blacklist";
-                p.Message("&WHence you cannot modify the {0} {1}.", Type, mode); return false;
-            }
+        protected virtual bool CanSetMaxRank(Player p, LevelPermission plRank, LevelPermission perm) {
+            if (perm <= plRank || perm == LevelPermission.Nobody) return true;
             
+            p.Message("&WYou cannot change the max {0} rank of {1} &Wto a rank higher than yours.",
+                      Type, ColoredName);
+            return false;
+        }
+        
+        protected virtual bool CanWhitelist(Player p, LevelPermission plRank, string name) {
             Group group = PlayerInfo.GetGroup(name);
             if (group.Permission <= plRank) return true;
             
-            if (!whitelist) {
-                p.Message("&WYou cannot blacklist players of a higher rank.");
-                return false;
-            } else if (Check(name, group.Permission) == AccessResult.Blacklisted) {
+            if (Check(name, group.Permission) == AccessResult.Blacklisted) {
                 p.Message("{0} &Sis blacklisted from {1} {2}&S.",
                           p.FormatNick(name), ActionIng, ColoredName);
                 return false;
             }
             return true;
         }
+        
+        protected virtual bool CanBlacklist(Player p, LevelPermission plRank, string name) {
+            Group group = PlayerInfo.GetGroup(name);
+            if (group.Permission <= plRank) return true;
+            
+            p.Message("&WYou cannot blacklist players of a higher rank.");
+            return false;
+        }
     }
     
     /// <summary> Encapuslates access permissions (visit or build) for a level. </summary>
-    public sealed class LevelAccessController : AccessController {        
-        readonly bool isVisit;
-        readonly LevelConfig cfg;
+    public abstract class LevelAccessController : AccessController 
+    {
+        protected readonly LevelConfig cfg;
         readonly string lvlName;
+        readonly bool isVisit;
         
         public LevelAccessController(LevelConfig cfg, string levelName, bool isVisit) {
             this.cfg = cfg;
             this.lvlName = levelName;
             this.isVisit = isVisit;
         }
-
-        public override LevelPermission Min {
-            get { return isVisit ? cfg.VisitMin : cfg.BuildMin; }
-            set {
-                if (isVisit) cfg.VisitMin = value;
-                else cfg.BuildMin = value;
-            }
-        }
-
-        public override LevelPermission Max {
-            get { return isVisit ? cfg.VisitMax : cfg.BuildMax; }
-            set {
-                if (isVisit) cfg.VisitMax = value;
-                else cfg.BuildMax = value;
-            }
-        }
-
-        public override List<string> Whitelisted {
-            get { return isVisit ? cfg.VisitWhitelist : cfg.BuildWhitelist; }
-        }
-
-        public override List<string> Blacklisted {
-            get { return isVisit ? cfg.VisitBlacklist : cfg.BuildBlacklist; }
-        }
         
         protected override string ColoredName { get { return cfg.Color + lvlName; } }
-        protected override string Action { get { return isVisit ? "go to" : "build in"; } }
-        protected override string ActionIng { get { return isVisit ? "going to" : "building in"; } }
-        protected override string Type { get { return isVisit ? "visit" : "build"; } }
-        protected override string MaxCmd { get { return isVisit ? "PerVisit" : "PerBuild"; } }
-
         
         protected override void ApplyChanges(Player p, Level lvl, string msg) {
             Update(lvl);
@@ -307,6 +297,75 @@ namespace MCGalaxy {
                 }
             }
         }
+        
+        
+        bool IsRealmOwner(Player p) {
+            return LevelInfo.IsRealmOwner(lvlName, cfg, p.name);
+        }
+        
+        public override bool CheckAction(Player p, LevelPermission plRank, string action) {
+            return IsRealmOwner(p) || base.CheckAction(p, plRank, action);
+        }
+        
+        protected override bool CanSetMinRank(Player p, LevelPermission plRank, LevelPermission perm) {
+            return IsRealmOwner(p) || base.CanSetMinRank(p, plRank, perm);
+        }
+        
+        protected override bool CanSetMaxRank(Player p, LevelPermission plRank, LevelPermission perm) {
+            return IsRealmOwner(p) || base.CanSetMaxRank(p, plRank, perm);
+        }
+        
+        protected override bool CanWhitelist(Player p, LevelPermission plRank, string name) {
+            return IsRealmOwner(p) || base.CanWhitelist(p, plRank, name);
+        }
+        
+        protected override bool CanBlacklist(Player p, LevelPermission plRank, string name) {
+            return IsRealmOwner(p) || base.CanBlacklist(p, plRank, name);
+        }
+    }
+    
+    /// <summary> Encapuslates visit access permissions (visit or build) for a level. </summary>
+    public sealed class LevelVisitAccessController : LevelAccessController 
+    {
+        public LevelVisitAccessController(LevelConfig cfg, string levelName) 
+            : base(cfg, levelName, true) { }
+
+        public override LevelPermission Min {
+            get { return cfg.VisitMin; } set { cfg.VisitMin = value; }
+        }
+        public override LevelPermission Max {
+            get { return cfg.VisitMax; } set { cfg.VisitMax = value; }
+        }
+
+        public override List<string> Whitelisted { get { return cfg.VisitWhitelist; } }
+        public override List<string> Blacklisted { get { return cfg.VisitBlacklist; } }
+        
+        protected override string Action { get { return "go to"; } }
+        protected override string ActionIng { get { return "going to"; } }
+        protected override string Type { get { return "visit"; } }
+        protected override string MaxCmd { get { return "PerVisit"; } }
+    }
+    
+    /// <summary> Encapuslates build access permissions for a level. </summary>
+    public sealed class LevelBuildAccessController : LevelAccessController 
+    {
+        public LevelBuildAccessController(LevelConfig cfg, string levelName) 
+            : base(cfg, levelName, false) { }
+
+        public override LevelPermission Min {
+            get { return cfg.BuildMin; } set { cfg.BuildMin = value; }
+        }
+        public override LevelPermission Max {
+            get { return cfg.BuildMax; } set { cfg.BuildMax = value; }
+        }
+
+        public override List<string> Whitelisted { get { return cfg.BuildWhitelist; } }
+        public override List<string> Blacklisted { get { return cfg.BuildBlacklist; } }
+        
+        protected override string Action { get { return "build in"; } }
+        protected override string ActionIng { get { return "building in"; } }
+        protected override string Type { get { return "build"; } }
+        protected override string MaxCmd { get { return "PerBuild"; } }
     }
     
     public enum AccessResult {        

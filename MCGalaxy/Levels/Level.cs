@@ -83,8 +83,8 @@ namespace MCGalaxy
             spawnz = (ushort)(length / 2);
             rotx = 0; roty = 0;
             
-            VisitAccess = new LevelAccessController(Config, name, true);
-            BuildAccess = new LevelAccessController(Config, name, false);
+            VisitAccess = new LevelVisitAccessController(Config, name);
+            BuildAccess = new LevelBuildAccessController(Config, name);
             listCheckExists  = new SparseBitSet(width, height, length);
             listUpdateExists = new SparseBitSet(width, height, length);
         }

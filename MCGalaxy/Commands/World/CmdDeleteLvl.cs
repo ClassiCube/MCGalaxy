@@ -45,7 +45,8 @@ namespace MCGalaxy.Commands.World {
             string[] words = message.SplitSpaces(2);
             if (words[0].CaselessEq(BACKUP_FLAG)) {
                 if (!CheckExtraPerm(p, data, 1)) return;
-                UseBackup(p, words.Length >= 2 ? words[1] : "", false);
+                
+                HandleBackup(p, words);
                 return;
             }
 
@@ -59,11 +60,18 @@ namespace MCGalaxy.Commands.World {
             if (!LevelActions.Delete(p, map)) return;
             Chat.MessageGlobal("Level {0} &Swas deleted", cfg.Color + map);
         }
+        
+        static void HandleBackup(Player p, string[] words) {
+            if (words.Length == 1) { HelpBackup(p); return; } // only BACKUP_FLAG
+            
+            string args = words[1];
+            UseBackup(p, args, false);
+        }
+        
         /// <summary>
         /// os changes which confirmation text is displayed
         /// </summary>
         public static void UseBackup(Player p, string message, bool os) {
-            if (message.Length == 0) { HelpBackup(p); return; }
             string[] words = message.SplitSpaces();
             if (words.Length < 2) {
                 //Cannot be seen with os since two args guaranteed provided
@@ -73,8 +81,11 @@ namespace MCGalaxy.Commands.World {
                 return;
             }
             bool confirmed = words.Length == 3 && words[2].CaselessEq("confirm");
-
-            string map = words[0].ToLower();
+            
+            string map = Matcher.FindMaps(p, words[0]);
+            if (map == null) return;
+            if (!LevelInfo.Check(p, p.Rank, map, "delete this map's backups")) return;
+            
             string backup = words[1].ToLower();
             if (!confirmed) {
                 p.Message("You are about to &Wpermanently delete&S backup \"{0}\" from level \"{1}\"",

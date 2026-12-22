@@ -49,11 +49,11 @@ namespace MCGalaxy.Commands.Moderation {
             } else if (opt.CaselessEq("perbuild") || opt.CaselessEq("set")) {
                 if (args.Length <= 2) { Help(p); return; }
                 Zone zone = Matcher.FindZones(p, p.level, args[1]);
-                if (zone == null) return;
                 
-                if (!zone.Access.CheckDetailed(p, data.Rank)) {
-                    p.Message("Hence, you cannot edit this zone."); return;
-                } else if (opt.CaselessEq("perbuild")) {
+                if (zone == null) return;              
+                if (!zone.Access.CheckAction(p, data.Rank, "edit this zone")) return;
+                
+                if (opt.CaselessEq("perbuild")) {
                     EditZone(p, args, data, zone);
                 } else {
                     SetZoneProp(p, args, zone);
@@ -102,10 +102,9 @@ namespace MCGalaxy.Commands.Moderation {
         void DeleteZone(Player p, string[] args, CommandData data) {
             Level lvl = p.level;
             Zone zone = Matcher.FindZones(p, lvl, args[1]);
+            
             if (zone == null) return;
-            if (!zone.Access.CheckDetailed(p, data.Rank)) {
-                p.Message("Hence, you cannot delete this zone."); return;
-            }
+            if (!zone.Access.CheckAction(p, data.Rank, "delete this zone")) return;
             
             zone.RemoveFrom(lvl);
             p.Message("Zone {0} &Sdeleted", zone.ColoredName);

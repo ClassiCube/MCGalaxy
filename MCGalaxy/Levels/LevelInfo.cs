@@ -170,15 +170,13 @@ namespace MCGalaxy {
         
         public static bool Check(Player p, LevelPermission plRank, string map, string action, out LevelConfig cfg) {
             Level lvl; cfg = GetConfig(map, out lvl);
-            if (p.IsConsole) return true;
             if (lvl != null) return Check(p, plRank, lvl, action);
+             
+            AccessController visit = new LevelVisitAccessController(cfg, map);
+            AccessController build = new LevelBuildAccessController(cfg, map);
             
-            AccessController visit = new LevelAccessController(cfg, map, true);
-            AccessController build = new LevelAccessController(cfg, map, false);
-            if (!visit.CheckDetailed(p, plRank) || !build.CheckDetailed(p, plRank)) {
-                p.Message("Hence, you cannot {0}.", action); return false;
-            }
-            return true;
+            return visit.CheckAction(p, plRank, action) 
+                && build.CheckAction(p, plRank, action);
         }
         
         public static bool Check(Player p, LevelPermission plRank, string map, string action) {
@@ -187,15 +185,13 @@ namespace MCGalaxy {
         }
         
         public static bool Check(Player p, LevelPermission plRank, Level lvl, string action) {
-            if (p.IsConsole) return true;
-            if (!lvl.VisitAccess.CheckDetailed(p, plRank) || !lvl.BuildAccess.CheckDetailed(p, plRank)) {
-                p.Message("Hence, you cannot {0}.", action); return false;
-            }
-            return true;
+            return lvl.VisitAccess.CheckAction(p, plRank, action) 
+                && lvl.BuildAccess.CheckAction(p, plRank, action);
         }
         
         public static bool ValidName(string map) {
-            foreach (char c in map) {
+            foreach (char c in map) 
+            {
                 if (!SqlUtils.ValidNameChar(c)) return false;
             }
             return true;

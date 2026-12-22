@@ -90,7 +90,7 @@ namespace MCGalaxy
                 return false;
             }
             
-            AccessController visitAccess = new LevelAccessController(cfg, map, true);
+            AccessController visitAccess = new LevelVisitAccessController(cfg, map);
             bool skip = p.summonedMap != null && p.summonedMap.CaselessEq(map);
             LevelPermission plRank = skip ? LevelPermission.Console : p.Rank;
             if (!visitAccess.CheckDetailed(p, plRank)) return false;

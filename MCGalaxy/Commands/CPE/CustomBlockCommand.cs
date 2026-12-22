@@ -130,12 +130,9 @@ namespace MCGalaxy.Commands.CPE
             if (map == null) return null;
             
             LevelConfig cfg = LevelInfo.GetConfig(map);
-            AccessController visit = new LevelAccessController(cfg, map, true);
+            AccessController visit = new LevelVisitAccessController(cfg, map);
             
-            if (!visit.CheckDetailed(p, data.Rank)) {
-                p.Message("Hence, you cannot copy custom blocks from that level"); 
-                return null;
-            }
+            if (!visit.CheckAction(p, data.Rank, "copy custom blocks from that level")) return null;
             
             coloredMap  = cfg.Color + map;
             string path = Paths.MapBlockDefs(map);
