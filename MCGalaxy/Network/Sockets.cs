@@ -311,10 +311,15 @@ namespace MCGalaxy.Network
         // Websocket proxying support
         protected override void OnGotHeader(string name, string value) {
             base.OnGotHeader(name, value);
+            IPAddress realIP;
 
             if (name == "X-Real-IP" && Server.Config.AllowIPForwarding && IsTrustedForwarderIP()) {
+                IPAddress.TryParse(value, out realIP);               
+                // Trust only goes so far
+                if (realIP == null || IPUtil.IsPrivate(realIP)) return;
+                
                 Logger.Log(LogType.SystemActivity, "{0} is forwarding a connection from {1}", IP, value);
-                IPAddress.TryParse(value, out clientIP);
+                clientIP = realIP;
             }
         }
 
