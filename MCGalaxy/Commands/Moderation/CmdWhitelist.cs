@@ -32,8 +32,12 @@ namespace MCGalaxy.Commands.Moderation {
             string cmd    = args[0];
             
             if (cmd.CaselessEq("enable")) {
+                if (!CheckExtraPerm(p, data, 1)) return;
+            
                 SetMode(true,  "&aON"); return;
             } else if (cmd.CaselessEq("disable")) {
+                if (!CheckExtraPerm(p, data, 1)) return;
+                
                 SetMode(false, "&cOFF"); return;
             }
 
