@@ -215,13 +215,9 @@ namespace MCGalaxy.Generator.Realistic
 
         // https://www.lighthouse3d.com/opengl/terrain/index.php?fault
         void GenerateFault(float[] array, Level lvl) {
-            float baseHeight = args.StartHeight;
             float dispMax  = args.DisplacementMax;
             float dispStep = args.DisplacementStep;
-
-            for (int i = 0; i < array.Length; i++)
-                array[i] = baseHeight;
-            float disp = dispMax;
+            float disp     = dispMax;
             
             ushort halfX = (ushort)(lvl.Width / 2), halfZ = (ushort)(lvl.Length / 2);
             float d = (float)Math.Sqrt(halfX * halfX + halfZ * halfZ);
@@ -235,13 +231,13 @@ namespace MCGalaxy.Generator.Realistic
                 float sinPhi = (float)Math.Sin(phi);
                 float c = ((float)rng.NextDouble()) * 2 * d - d;
 
-                int index = 0;
-                for (ushort z = 0; z < lvl.Length; z++) {
+                int index = 0, width = lvl.Width, length = lvl.Length;
+                for (int z = 0; z < length; z++) 
+                {
                     float value = (z - halfZ) * cosPhi + (0 - halfX) * sinPhi + c;
-                    for (ushort x = 0; x < lvl.Width; x++) {
+                    for (int x = 0; x < width; x++) 
+                    {
                         float sum = array[index] + (value > 0 ? disp : -disp);
-                        sum = sum > 1 ? 1 : sum;
-                        sum = sum < 0 ? 0 : sum;
                         array[index] = sum; index++;
                         value += sinPhi;
                     }
@@ -250,6 +246,16 @@ namespace MCGalaxy.Generator.Realistic
                 disp += dispStep;
                 if (disp < -dispMax) 
                     disp = dispMax;
+            }
+            
+            // Faultlines calculated, now add base height and normalise
+            float baseHeight = args.StartHeight;
+            for (int i = 0; i < array.Length; i++)
+            {
+                float sum = array[i] + baseHeight;
+                sum = sum > 1 ? 1 : sum;
+                sum = sum < 0 ? 0 : sum;
+                array[i] = sum;
             }
         }
 
