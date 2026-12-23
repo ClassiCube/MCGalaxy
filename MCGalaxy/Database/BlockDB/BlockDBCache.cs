@@ -42,22 +42,28 @@ namespace MCGalaxy.DB
         public void Add(Player p, ushort x, ushort y, ushort z, ushort flags, BlockID old, BlockID block) {
             if (!Enabled) return;
             BlockDBCacheEntry entry;
-            entry.Packed = p.DatabaseID << 8;
+            entry.Packed = (long) ((long) p.DatabaseID << 40);
             int timeDelta = (int)DateTime.UtcNow.Subtract(BlockDB.Epoch).TotalSeconds;
             entry.Index = x + Dims.X * (z + Dims.Z * y);
             
             entry.OldRaw = (byte)old; entry.NewRaw = (byte)block;
-            // Bit flags -> bit index
-            for (int i = 0; i <= 13; i++) {
-                if ((flags & (1 << i)) == 0) continue;
-                entry.Packed |= i; break;
-            }
+
+            entry.Packed |= flags;
             
             // Icky, match extended BlockDBFlags flags >> 4
-            entry.Packed |= (old   & (1 << 9)) >> 5;
-            entry.Packed |= (block & (1 << 9)) >> 4;
-            entry.Packed |= (old   & (1 << 8)) >> 2;
-            entry.Packed |= (block & (1 << 8)) >> 1;
+            entry.Packed |= ((long) old   & (1 << 8))  >> 4;
+            entry.Packed |= ((long) block & (1 << 8))  >> 3;
+            entry.Packed |= ((long) old   & (1 << 9))  >> 3;
+            entry.Packed |= ((long) block & (1 << 9))  >> 2;
+            entry.Packed |= ((long) old   & (1 << 10)) >> 2;
+            entry.Packed |= ((long) block & (1 << 10)) >> 1;
+            entry.Packed |= ((long) old   & (1 << 11)) >> 1;
+            entry.Packed |= ((long) block & (1 << 11)) >> 0;
+
+            //Console.WriteLine("Cum: " + BlockDBFile.V2.LastBlockOffset);
+
+            //Console.WriteLine(block);
+            //Console.WriteLine(Convert.ToString(entry.Packed, 2).PadLeft(64, '0'));
 
             lock (Locker) {
                 if (Head == null || Head.Count == Head.Entries.Length 
@@ -124,14 +130,15 @@ namespace MCGalaxy.DB
         }
         
         public BlockDBEntry Unpack(BlockDBCacheEntry cEntry) {
+            //Console.WriteLine("cEntry:");
+            //Console.WriteLine(Convert.ToString(cEntry.Packed, 2).PadLeft(64, '0'));
             BlockDBEntry entry;
-            entry.PlayerID = (int)((uint)cEntry.Packed >> 8);
-            entry.Index = cEntry.Index;            
+            entry.PlayerID = (int)((ulong)cEntry.Packed >> 40);
+            entry.Index = cEntry.Index;
             entry.TimeDelta = BaseTimeDelta + cEntry.TimeDelta;
             
             entry.OldRaw = cEntry.OldRaw; entry.NewRaw = cEntry.NewRaw;
-            entry.Flags = (ushort)(1 << (cEntry.Packed & 0x0F));
-            entry.Flags |= (ushort)((cEntry.Packed & 0xF0) << 8);
+            entry.Flags = (ushort)(cEntry.Packed & unchecked((ushort) -1));
             return entry;
         }
     }

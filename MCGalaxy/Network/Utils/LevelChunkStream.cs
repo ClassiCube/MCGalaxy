@@ -91,7 +91,7 @@ namespace MCGalaxy.Network
                 using (Stream stream = dst.CompressMapHeader(volume))
             {
                 if (level.MightHaveCustomBlocks()) {
-                    CompressMap(level, stream, dst);
+                    CompressMap(level, stream, dst, session.MaxRawBlock);
                 } else {
                     CompressMapSimple(level, stream, dst);
                 }
@@ -142,7 +142,7 @@ namespace MCGalaxy.Network
             if (bIndex > 0) stream.Write(buffer, 0, bIndex);
         }
         
-        unsafe static void CompressMap(Level lvl, Stream stream, LevelChunkStream dst) {
+        unsafe static void CompressMap(Level lvl, Stream stream, LevelChunkStream dst, BlockID MaxRawBlock) {
             const int bufferSize = 64 * 1024;
             byte[] buffer = new byte[bufferSize];
             int bIndex = 0;
@@ -153,11 +153,6 @@ namespace MCGalaxy.Network
 
             // Store on stack instead of performing function call for every block in map
             byte* conv = stackalloc byte[Block.SUPPORTED_COUNT];
-            byte* convExt  = conv + 256; // 256 blocks per group/class
-            #if TEN_BIT_BLOCKS
-            byte* convExt2 = conv + 256 * 2;
-            byte* convExt3 = conv + 256 * 3;
-            #endif
 
             for (int j = 0; j < Block.SUPPORTED_COUNT; j++) {
                 conv[j] = (byte)s.ConvertBlock((BlockID)j);
@@ -171,12 +166,15 @@ namespace MCGalaxy.Network
                 for (i = 0; i < blocks.Length; i++) 
                 {
                     byte block = blocks[i];
-                    if (block == Block.custom_block) {
+
+                    // Custom block
+                    if (Block.ExtendedBase[block] != 0) {
+                        int customBlockIndex = Block.ExtendedBase[block] / Block.Extended;
+                        
+                        // We always break if it's a class higher than the first one for some reason
+                        if (customBlockIndex > 1) break;
+
                         buffer[bIndex] = lvl.GetExtTile(i);
-                    } else if (block == Block.custom_block_2) {
-                        break;
-                    } else if (block == Block.custom_block_3) {
-                        break;
                     } else {
                         buffer[bIndex] = conv[block];
                     }
@@ -209,17 +207,19 @@ namespace MCGalaxy.Network
                     for (; i < blocks.Length; i++) 
                     {
                         byte block = blocks[i];
-                        if (block == Block.custom_block) {
-                            buffer[bIndex]  = lvl.GetExtTile(i);
-                            buffer2[bIndex] = 0;
-                        } else if (block == Block.custom_block_2) {
-                            buffer[bIndex]  = lvl.GetExtTile(i);
-                            buffer2[bIndex] = 1;
-                        } else if (block == Block.custom_block_3) {
-                            buffer[bIndex]  = lvl.GetExtTile(i);
-                            buffer2[bIndex] = 2;
+
+                        // Custom block
+                        if (Block.ExtendedBase[block] != 0) {
+                            buffer[bIndex] = lvl.GetExtTile(i);
+                            buffer2[bIndex] = (byte) (Block.ExtendedBase[block] / Block.Extended - 1);
                         } else {
                             buffer[bIndex]  = conv[block];
+                            buffer2[bIndex] = 0;
+                        }
+
+                        // Client only has up to 768 blocks. Use fallback
+                        if (buffer2[bIndex] > 2 && MaxRawBlock == Block.MaxRawOld){
+                            buffer[bIndex] = conv[Block.ExtendedBase[block] + buffer[bIndex]];
                             buffer2[bIndex] = 0;
                         }
                         
@@ -236,12 +236,17 @@ namespace MCGalaxy.Network
                 for (int i = 0; i < blocks.Length; i++) 
                 {
                     byte block = blocks[i];
-                    if (block == Block.custom_block) {
-                        buffer[bIndex] = convExt[lvl.GetExtTile(i)];
-                    } else if (block == Block.custom_block_2) {
-                        buffer[bIndex] = convExt2[lvl.GetExtTile(i)];
-                    } else if (block == Block.custom_block_3) {
-                        buffer[bIndex] = convExt3[lvl.GetExtTile(i)];
+
+                    // Custom block
+                    if (Block.ExtendedBase[block] != 0) {
+                        int customBlockIndex = Block.ExtendedBase[block] / Block.Extended;
+                        byte* convExt = conv + 256 * customBlockIndex;
+
+                        if (customBlockIndex <= 3) {
+                            buffer[bIndex] = convExt[lvl.GetExtTile(i)];
+                        } else {
+                            buffer[bIndex] = MaxRawBlock > Block.MaxRawOld ? convExt[lvl.GetExtTile(i)] : conv[Block.ExtendedBase[block] + lvl.GetExtTile(i)];
+                        }
                     } else {
                         buffer[bIndex] = conv[block];
                     }
@@ -275,6 +280,7 @@ namespace MCGalaxy.Network
                 {
                     byte block = blocks[i];
                     if (block == Block.custom_block) {
+                        byte* convExt = conv + 256;
                         buffer[bIndex] = convExt[lvl.GetExtTile(i)];
                     } else {
                         buffer[bIndex] = conv[block];

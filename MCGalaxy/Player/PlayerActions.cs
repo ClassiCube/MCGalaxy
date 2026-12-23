@@ -105,6 +105,7 @@ namespace MCGalaxy
         
         static bool GotoLevel(Player p, Level lvl, bool autoloaded) {
             if (p.level == lvl) { p.Message("You are already in {0}&S.", lvl.ColoredName); return false; }
+            if (lvl.isBlockDBUpdating) { p.Message("{0}&S is currently having its block database being updated.", lvl.ColoredName); return false; }
             
             bool canJoin = lvl.CanJoin(p);
             OnJoiningLevelEvent.Call(p, lvl, ref canJoin);

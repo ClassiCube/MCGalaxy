@@ -18,12 +18,20 @@
 using System;
 using System.IO;
 using MCGalaxy.Util;
+using MCGalaxy.Maths;
 
 namespace MCGalaxy.DB 
 { 
     public unsafe sealed class BlockDBFile_V1 : BlockDBFile 
-    {        
-        public override void WriteEntries(Stream s, FastList<BlockDBEntry> entries) {
+    {
+        public override ushort Version { get { return 1; } }
+        public override int HeaderSize { get { return 16; } }
+
+        public const int EntrySize = 16;
+        public new const int HeaderEntries = 1;
+        public new const int BulkEntries = 4096;
+
+        public override void WriteEntries(Stream s, Vec3U16 dims, FastList<BlockDBEntry> entries) {
             byte[] bulk = new byte[BulkEntries * EntrySize];
             for (int i = 0; i < entries.Count; i += BulkEntries) {
                 int bulkCount = Math.Min(BulkEntries, entries.Count - i);
@@ -34,9 +42,12 @@ namespace MCGalaxy.DB
             }
         }
 
-        public override void WriteEntries(Stream s, BlockDBCache cache) {
+        public override void WriteEntries(Stream s, Vec3U16 dims, BlockDBCache cache) {
             byte[] bulk = new byte[BulkEntries * EntrySize];
             BlockDBCacheNode node = cache.Tail;
+            // This truncates the lower 4 bits off - so e.g. if a power off occurred
+            // and 21 bytes were in the file, this sets the position to byte 16
+            s.Position = s.Length & ~0x0F;
             
             while (node != null) {
                 int count = node.Count;
@@ -55,7 +66,7 @@ namespace MCGalaxy.DB
         }
 
         public override long CountEntries(Stream s) {
-            return (s.Length / BlockDBFile.EntrySize) - BlockDBFile.HeaderEntries;
+            return (s.Length / EntrySize) - HeaderEntries;
         }
         
         // Inlined WriteI32/WriteU16 for better performance
@@ -80,28 +91,78 @@ namespace MCGalaxy.DB
             bulk[index + 14] = (byte)(entry.Flags);
             bulk[index + 15] = (byte)(entry.Flags >> 8);
         }
-        
-        public unsafe override int ReadForward(Stream s, byte[] bulk, BlockDBEntry* entriesPtr) {
+
+        public override void ResizeFile(Stream src, Stream dst, BlockDB db, Vec3U16 dims){
+            byte[] bulk = new byte[BulkEntries * EntrySize];
+            fixed (byte* ptr = bulk) {
+                BlockDBEntry* entryPtr = (BlockDBEntry*)ptr;
+                while (true) {
+                    int count = ReadForwardBulk(src, bulk);
+                    if (count == 0) return;
+                    
+                    int x, y, z;
+                    for (int i = 0; i < count; i++) {
+                        PosFromIndex(dims, entryPtr[i].Index, out x, out y, out z);
+                        entryPtr[i].Index = IndexFromPos(db.Dims, x, y, z);
+                    }
+                    dst.Write(bulk, 0, count * EntrySize);
+                }
+            }
+        }
+
+        // V1 doesn't make use of filter
+        public override void ReadForward(Stream s, Vec3U16 dims, ReadFilter filter, EntryAction TryOutput) {
+            byte[] bulk = new byte[BulkEntries * EntrySize];
+            fixed (byte* ptr = bulk) {
+                s.Position = HeaderSize;
+                while (true) {
+                    BlockDBEntry* entryPtr = (BlockDBEntry*) ptr;
+                    int count = ReadForwardBulk(s, bulk);
+                    if (count == 0) return;
+
+                    for (int i = 0; i < count; i++) {
+                        TryOutput(*entryPtr);
+                        entryPtr++;
+                    }
+                }
+            }
+        }
+
+        // V1 doesn't make use of filter
+        public override void ReadBackward(Stream s, Vec3U16 dims, ReadFilter filter, EntryAction TryOutput) {
+            byte[] bulk = new byte[BulkEntries * EntrySize];
+            fixed (byte* ptr = bulk) {
+                s.Position = s.Length;
+                while (true) {
+                    BlockDBEntry* entryPtr = (BlockDBEntry*) ptr;
+                    long pos = s.Position;
+                    long remaining = (pos / EntrySize) - HeaderEntries;
+                    int count = (int)Math.Min(remaining, BulkEntries);
+                    if (count == 0) return;
+
+                    pos -= count * EntrySize;
+                    s.Position = pos;
+                    StreamUtils.ReadFully(s, bulk, 0, count * EntrySize);
+                    s.Position = pos; // set correct position for next backward read
+
+                    entryPtr += (count - 1);
+                    
+                    for (int i = count - 1; i >= 0; i--) {
+                        TryOutput(*entryPtr);
+                        entryPtr--;
+                    }
+                }
+            }
+        }
+
+        int ReadForwardBulk(Stream s, byte[] bulk) {
             long remaining = (s.Length - s.Position) / EntrySize;
             int count = (int)Math.Min(remaining, BulkEntries);
-            
+
             if (count > 0) {
                 StreamUtils.ReadFully(s, bulk, 0, count * EntrySize);
             }
-            return count;
-        }
-         
-        public unsafe override int ReadBackward(Stream s, byte[] bulk, BlockDBEntry* entriesPtr) {
-            long pos = s.Position;
-            long remaining = (pos / EntrySize) - HeaderEntries;
-            int count = (int)Math.Min(remaining, BulkEntries);
-            
-            if (count > 0) {
-                pos -= count * EntrySize;
-                s.Position = pos;
-                StreamUtils.ReadFully(s, bulk, 0, count * EntrySize);
-                s.Position = pos; // set correct position for next backward read
-            }
+
             return count;
         }
     }

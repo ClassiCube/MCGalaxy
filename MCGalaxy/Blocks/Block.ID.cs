@@ -30,38 +30,38 @@ namespace MCGalaxy
         /// <summary> Total number of blocks in Classic + CPE CustomBlocks + physics blocks </summary>
         public const int  CORE_COUNT = 256;
 
-        // 10 bit block ids are broken down into: 2 bits of class/type, 8 bits value
+        // 12 bit block ids are broken down into: 4 bits of class/type, 8 bits value
         // class | value meaning
         // --------------
-        // 00    | Default blocks:
-        //       |    0  to 65  are classic + CPE blocks
-        //       |    66 to 255 are physics blocks
-        // 01    | Custom blocks:
-        //       |    0  to 65  are same as default blocks (not used)
-        //       |    66 to 255 are custom blocks 66 to 255
-        // 10    | Extended custom blocks:
-        //       |    0 to 255 are custom blocks 256 to 511
-        // 11    | Extended custom blocks:
-        //       |    0 to 255 are custom blocks 512 to 767
+        // 0000    | Default blocks:
+        //         |    0  to 65  are classic + CPE blocks
+        //         |    66 to 255 are physics blocks
+        // 0001    | Custom blocks:
+        //         |    0  to 65  are same as default blocks (not used)
+        //         |    66 to 255 are custom blocks 66 to 255
+        // 0010    | Extended custom blocks:
+        //         |    0 to 255 are custom blocks 256 to 511
+        // 0011    | Extended custom blocks:
+        //         |    0 to 255 are custom blocks 512 to 767
+        // And so on and so forth
         //
         // E.g. 0x080 = class 00, value 128 = physics block 128
         // E.g. 0x180 = class 01, value 128 =  custom block 128
         
         #if TEN_BIT_BLOCKS
-        public const ushort MaxRaw = 767;
-        internal const int SUPPORTED_COUNT = 256 * 4;
+        // If you want to keep it 10 bit blocks, change it from 1 << 12 to 1 << 10
+        internal const int SUPPORTED_COUNT = 1 << 12;
+        public const ushort MaxRaw = SUPPORTED_COUNT - 256 - 1; // 3839
+        public const ushort MaxRawOld = 767;
         internal static ushort[] ExtendedBase = new ushort[CORE_COUNT];
-        internal static byte[] ExtendedClass  = new byte[4];
+        internal static byte[] ExtendedClass  = new byte[SUPPORTED_COUNT >> 8]; // 16 slots
         
         static Block() {
-            ExtendedBase[custom_block]   = Extended;
-            ExtendedBase[custom_block_2] = Extended * 2;
-            ExtendedBase[custom_block_3] = Extended * 3;
-            
             ExtendedClass[0] = Air;
-            ExtendedClass[1] = custom_block;
-            ExtendedClass[2] = custom_block_2;
-            ExtendedClass[3] = custom_block_3;
+            for (int i = 0; i < CustomBlocks.Length; i++) {
+                ExtendedBase[CustomBlocks[i]] = (ushort) (Extended * (i+1));
+                ExtendedClass[i+1] = CustomBlocks[i];
+            }
         }
         #else
         public const ushort MaxRaw = 255;
@@ -70,6 +70,16 @@ namespace MCGalaxy
 
         // non-const for external code (SUPPORTED_COUNT value differs when TEN_BIT_BLOCKS)
         public static readonly int ExtendedCount = SUPPORTED_COUNT;
+
+        // Reserved IDs for custom blocks
+        public static readonly byte[] CustomBlocks = new byte[]
+        {
+            163, // Original extended blocks
+            #if TEN_BIT_BLOCKS
+            198, 199, // 10 bit blocks
+            66, 67, 68, 69, 71, 72, 76, 77, 78, 79, 81, 82, // 12 bit blocks
+            #endif
+        };
         
         // Original blocks
         public const byte Air = 0;
@@ -145,20 +155,37 @@ namespace MCGalaxy
         //public const byte Door_Black_Air = 67;     // unused in core
         //public const byte Door_Gray_Air  = 68;     // unused in core
         //public const byte Door_White_Air = 69;     // unused in core
+
+        //public const byte custom_block_4 = 66;     // Used by CustomBlocks
+        //public const byte custom_block_5 = 67;     // Used by CustomBlocks
+        //public const byte custom_block_6 = 68;     // Used by CustomBlocks
+        //public const byte custom_block_7 = 69;     // Used by CustomBlocks
+
         public const byte FlagBase = 70;
 
         //Seasons
         //public const byte FallSnow = 71;           // unused in core
         //public const byte Snow = 72;               // unused in core
 
+        //public const byte custom_block_8 = 71;     // Used by CustomBlocks
+        //public const byte custom_block_9 = 72;     // Used by CustomBlocks
+
         public const byte Deadly_FastLava = 73;
 
         public const byte C4 = 74;
         public const byte C4Detonator = 75;
-        // 76, 77, 78, 79 free
+
+        //public const byte custom_block_10 = 76;     // Used by CustomBlocks
+        //public const byte custom_block_11 = 77;     // Used by CustomBlocks
+        //public const byte custom_block_12 = 78;     // Used by CustomBlocks
+        //public const byte custom_block_13 = 79;     // Used by CustomBlocks
 
         public const byte Door_Cobblestone = 80;
         //public const byte Door_Cobblestone_air = 81;// unused in core
+
+        //public const byte custom_block_14 = 81;     // Used by CustomBlocks
+        //public const byte custom_block_15 = 82;     // Used by CustomBlocks
+
         public const byte Door_Red = 83;
         //public const byte Door_Red_air = 84;        // unused in core
 
@@ -255,7 +282,7 @@ namespace MCGalaxy
         public const byte Portal_Lava = 162;
 
         // BlockDefinitions
-        public const byte custom_block = 163;
+        public const byte custom_block = 163;        // Used by CustomBlocks. Not getting rid of it because it's tied to a lot of things
         
         // Movement doors
         public const byte Door_Air = 164;
@@ -305,10 +332,9 @@ namespace MCGalaxy
         public const byte Geyser = 196;
         
         public const byte Checkpoint = 197;
-        #if TEN_BIT_BLOCKS
-        public const byte custom_block_2 = 198;
-        public const byte custom_block_3 = 199;
-        #endif
+
+        //public const byte custom_block_2 = 198;     // Used by CustomBlocks
+        //public const byte custom_block_3 = 199;     // Used by CustomBlocks
         
         // Air type blocks
         public const byte Air_Flood = 200;
