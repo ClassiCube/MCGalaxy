@@ -23,7 +23,7 @@ namespace MCGalaxy {
     public sealed class EnvPreset {
 
         const string FOLDER = "presets";
-        const string FILE_EXTENSION = ".env";
+        const string FILE_EXT = ".env";
 
         public readonly string Fog, Sky, Clouds, Sun, Shadow;
         public readonly string LavaLight = "", LampLight = "";
@@ -53,11 +53,11 @@ namespace MCGalaxy {
             EnvPreset preset = FindDefault(value);
             if (preset != null) return preset;
 
-            if (File.Exists(FOLDER + "/" + value.ToLower() + FILE_EXTENSION)) {
-                string text = File.ReadAllText(FOLDER + "/" + value.ToLower() + FILE_EXTENSION);
-                return new EnvPreset(text);
-            }
-            return null;
+            string path = FOLDER + "/" + value.ToLower() + FILE_EXT;
+            if (!File.Exists(path)) return null;
+            
+            string text = File.ReadAllText(path);
+            return new EnvPreset(text);
         }
 
         static EnvPreset FindDefault(string name) {
@@ -70,7 +70,7 @@ namespace MCGalaxy {
         public static void ListFor(Player p) {
             p.Message("&HPresets: &f{0}", Presets.Join(pr => pr.Key));
 
-            string[] files = FileIO.TryGetFiles(FOLDER, "*" + FILE_EXTENSION);
+            string[] files = FileIO.TryGetFiles(FOLDER, "*" + FILE_EXT);
             if (files == null) return;
 
             string all = files.Join(f => Path.GetFileNameWithoutExtension(f));

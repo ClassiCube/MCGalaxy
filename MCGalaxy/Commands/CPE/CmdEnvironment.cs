@@ -58,6 +58,8 @@ namespace MCGalaxy.Commands.CPE
         
         internal static bool Handle(Player p, Level lvl, string type, string value, EnvConfig cfg, string area) {
             if (type.CaselessEq("preset")) {
+                if (!Formatter.ValidFilename(p, value)) return false;
+                
                 EnvPreset preset = EnvPreset.Find(value);
                 if (preset == null) { ExplainPresets(p); return false; }
                 
