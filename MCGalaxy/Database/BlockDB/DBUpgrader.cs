@@ -33,6 +33,7 @@ namespace MCGalaxy.DB
         
         public static void Lock() {
             Upgrading = true;
+            DBUpdater.Updating = true;
             Logger.Log(LogType.SystemActivity, "Kicking players and unloading levels..");
             OnPlayerStartConnectingEvent.Register(ConnectingHandler, Priority.System_Level);
             
@@ -53,6 +54,7 @@ namespace MCGalaxy.DB
             Player.Console.MessageLines(CompactMessages);
             Logger.Log(LogType.SystemActivity, "&aUpgrade finished!");
             Upgrading = false;
+            DBUpdater.Updating = false;
         }
         
         static void ConnectingHandler(Player p, string mppass) {
@@ -87,6 +89,8 @@ namespace MCGalaxy.DB
                     Logger.LogError("Error dumping BlockDB table " + table, ex);
                 }
             }
+
+            DBUpdater.UpdateAll();
         }
     }
 }

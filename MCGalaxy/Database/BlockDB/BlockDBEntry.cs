@@ -43,10 +43,18 @@ namespace MCGalaxy.DB
         public ushort Flags;
         
         public BlockID OldBlock { 
-            get { return (BlockID)(OldRaw | ((Flags & BlockDBFlags.OldExtended) >> 6) | ((Flags & BlockDBFlags.OldExtended2) >> 3)); }
+            get { return (BlockID)(OldRaw | ((Flags & BlockDBFlags.OldExtended)  << 4)
+                                          | ((Flags & BlockDBFlags.OldExtended2) << 3)
+                                          | ((Flags & BlockDBFlags.OldExtended3) << 2)
+                                          | ((Flags & BlockDBFlags.OldExtended4) << 1)
+                                  );}
         }
         public BlockID NewBlock { 
-            get { return (BlockID)(NewRaw | ((Flags & BlockDBFlags.NewExtended) >> 7) | ((Flags & BlockDBFlags.NewExtended2) >> 4)); }
+            get { return (BlockID)(NewRaw | ((Flags & BlockDBFlags.NewExtended)  << 3)
+                                          | ((Flags & BlockDBFlags.NewExtended2) << 2)
+                                          | ((Flags & BlockDBFlags.NewExtended3) << 1)
+                                          | ((Flags & BlockDBFlags.NewExtended4) << 0)
+                                  );}
         }
     }
 
@@ -54,8 +62,8 @@ namespace MCGalaxy.DB
     public struct BlockDBCacheEntry {
 
         /// <summary> ID within Players table of player who made the change, and block flags </summary>
-        /// <remarks> lowest 8 bits for block flags, remaining 24 bits for player id. </remarks>
-        public int Packed;
+        /// <remarks> lowest 16 bits for block flags, 24 free bits, remaining 24 bits for player id. </remarks>
+        public long Packed;
         
         /// <summary> Packed coordinates of where the change occured at. </summary>
         public int Index;
@@ -71,22 +79,48 @@ namespace MCGalaxy.DB
     }
 
     public static class BlockDBFlags {
-        public const ushort ManualPlace = 1 << 0;
-        public const ushort Painted     = 1 << 1;
-        public const ushort Drawn       = 1 << 2;
-        public const ushort Replaced    = 1 << 3;
-        public const ushort Pasted      = 1 << 4;
-        public const ushort Cut         = 1 << 5;
-        public const ushort Filled      = 1 << 6;
-        public const ushort Restored    = 1 << 7;
-        public const ushort UndoOther   = 1 << 8;
-        public const ushort UndoSelf    = 1 << 9;
-        public const ushort RedoSelf    = 1 << 10;
-        public const ushort FixGrass    = 1 << 11;
+        public const ushort ManualPlace = 0;
+        public const ushort Painted     = 1;
+        public const ushort Drawn       = 2;
+        public const ushort Replaced    = 3;
+        public const ushort Pasted      = 4;
+        public const ushort Cut         = 5;
+        public const ushort Filled      = 6;
+        public const ushort Restored    = 7;
+        public const ushort UndoOther   = 8;
+        public const ushort UndoSelf    = 9;
+        public const ushort RedoSelf    = 10;
+        public const ushort FixGrass    = 11;
+        public const ushort BlockEditBitmap  = 0xF;
+
+        // The reason for the old and new to alternate is to make it easier to add more if needed
+        public const ushort OldExtended  = 1 << 4;
+        public const ushort NewExtended  = 1 << 5;
+        public const ushort OldExtended2 = 1 << 6;
+        public const ushort NewExtended2 = 1 << 7;
+        public const ushort OldExtended3 = 1 << 8;
+        public const ushort NewExtended3 = 1 << 9;
+        public const ushort OldExtended4 = 1 << 10;
+        public const ushort NewExtended4 = 1 << 11;
         
-        public const ushort OldExtended2 = 1 << 12;
-        public const ushort NewExtended2 = 1 << 13;
-        public const ushort OldExtended  = 1 << 14;
-        public const ushort NewExtended  = 1 << 15;
+
+        public static ushort[] Flags_Ver1 = new ushort[] {
+            1 << 0,     // ManualPlace
+            1 << 1,     // Painted
+            1 << 2,     // Drawn
+            1 << 3,     // Replaced
+            1 << 4,     // Pasted
+            1 << 5,     // Cut
+            1 << 6,     // Filled
+            1 << 7,     // Restored
+            1 << 8,     // UndoOther
+            1 << 9,     // UndoSelf
+            1 << 10,    // RedoSelf
+            1 << 11,    // FixGrass
+            1 << 12,    // OldExtended2
+            1 << 13,    // NewExtended2
+            1 << 14,    // OldExtended
+            1 << 15,    // NewExtended
+        };
     }
 }

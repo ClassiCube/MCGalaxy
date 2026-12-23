@@ -368,21 +368,21 @@ namespace MCGalaxy
             BlockRaw oldRaw, newRaw;
             
             public BlockID OldBlock {
-                get { return (BlockID)(oldRaw | ((flags & 0x03)       << Block.ExtendedShift)); }
+                get { return (BlockID)(oldRaw | ((flags & 0xF)           << Block.ExtendedShift)); }
             }
             public BlockID NewBlock {
-                get { return (BlockID)(newRaw | (((flags & 0xC >> 2)) << Block.ExtendedShift)); }
+                get { return (BlockID)(newRaw | ((((flags & 0xF0) >> 4)) << Block.ExtendedShift)); }
             }
             public DateTime Time {
-                get { return Server.StartTime.AddTicks((flags >> 4) * TimeSpan.TicksPerSecond); }
+                get { return Server.StartTime.AddTicks((flags >> 8) * TimeSpan.TicksPerSecond); }
             }
             
             public void SetData(BlockID oldBlock, BlockID newBlock) {
                 TimeSpan delta = DateTime.UtcNow.Subtract(Server.StartTime);
-                flags = (int)delta.TotalSeconds << 4;
+                flags = (int)delta.TotalSeconds << 8;
                 
                 oldRaw = (BlockRaw)oldBlock; flags |= (oldBlock >> Block.ExtendedShift);
-                newRaw = (BlockRaw)newBlock; flags |= (newBlock >> Block.ExtendedShift) << 2;
+                newRaw = (BlockRaw)newBlock; flags |= (newBlock >> Block.ExtendedShift) << 4;
             }
         }
         

@@ -341,6 +341,8 @@ namespace MCGalaxy
                     p.Message("&WLevel {0} &Wis already loaded.", cur.ColoredName); return null;
                 }
 
+                DBUpdater.CheckForUpdates(p, lvl);
+
                 LevelInfo.Add(lvl);
                 if (!announce) return lvl;
                 

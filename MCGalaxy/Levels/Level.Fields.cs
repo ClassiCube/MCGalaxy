@@ -121,6 +121,6 @@ namespace MCGalaxy {
             get { return Config.RoundsPlayed == 0 ? 100 : (Config.RoundsHumanWon * 100) / Config.RoundsPlayed; }
         }
         
-        public bool hasPortals, hasMessageBlocks;
+        public bool hasPortals, hasMessageBlocks, isBlockDBUpdating;
     }
 }

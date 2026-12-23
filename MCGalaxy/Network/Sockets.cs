@@ -123,10 +123,10 @@ namespace MCGalaxy.Network
     public sealed class TcpSocket : INetSocket 
     {
         readonly Socket socket;        
-        byte[] recvBuffer = new byte[256];
+        byte[] recvBuffer = new byte[256*4];
         readonly SocketAsyncEventArgs recvArgs = new SocketAsyncEventArgs();
         
-        byte[] sendBuffer = new byte[4096];
+        byte[] sendBuffer = new byte[4096*5];
         readonly object sendLock = new object();
         readonly Queue<byte[]> sendQueue = new Queue<byte[]>(64);
         volatile bool sendInProgress;

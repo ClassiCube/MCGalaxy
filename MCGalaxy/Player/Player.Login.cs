@@ -51,7 +51,12 @@ namespace MCGalaxy
             if (!verifiedName && NeedsVerification())
                 ExtraAuthenticator.Current.AutoVerify(this, mppass);
             
-            level   = Server.mainLevel;
+            level = Server.mainLevel;
+
+            if (level.isBlockDBUpdating) {
+                Leave(null, "Main is currently updating its block database version. Come back in a moment", true); return false;
+            }
+
             Loading = true;
             // returns false if disconnected during login
             return !Socket.Disconnected;

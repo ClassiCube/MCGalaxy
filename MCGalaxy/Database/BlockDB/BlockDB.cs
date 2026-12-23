@@ -33,6 +33,7 @@ namespace MCGalaxy.DB
         public string MapName;
         
         /// <summary> Base point in time that all time deltas are offset from.</summary>
+        /// <remarks> If we keep using int for seconds, this will overflow in 2078. </remarks>
         public static DateTime Epoch = new DateTime(2010, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         /// <summary> The path of this BlockDB's backing file on disc. </summary>
@@ -75,11 +76,11 @@ namespace MCGalaxy.DB
             if (cancel) return;
             
             BlockDBFile format = ValidateBackingFile(path);
-            using (Stream s = OpenWrite(path)) {
+            using (Stream s = OpenReadWrite(path)) {
                 // This truncates the lower 4 bits off - so e.g. if a power off occurred
                 // and 21 bytes were in the file, this sets the position to byte 16
-                s.Position = s.Length & ~0x0F;
-                format.WriteEntries(s, Cache);
+                // Actually, you should let the version implementation handle the truncating
+                format.WriteEntries(s, Dims, Cache);
                 Cache.Clear();
             }
         }
@@ -107,7 +108,7 @@ namespace MCGalaxy.DB
                 if (x >= dims.X || y >= dims.Y || z >= dims.Z) return;
                 
                 int index = (y * dims.Z + z) * dims.X + x;
-                format.FindChangesAt(s, index, output);
+                format.FindChangesAt(s, dims, index, output);
             }
             FindInMemoryAt(x, y, z, output);
         }
@@ -144,7 +145,7 @@ namespace MCGalaxy.DB
             if (!File.Exists(path)) return false;
             using (Stream s = OpenRead(path)) {
                 BlockDBFile format = BlockDBFile.ReadHeader(s, out dims);
-                return format.FindChangesBy(s, ids, startDelta, endDelta, output);
+                return format.FindChangesBy(s, dims, ids, startDelta, endDelta, output);
             }
         }
         
@@ -192,7 +193,7 @@ namespace MCGalaxy.DB
         /// <summary> Checks if the backing file exists on disc, and if not, creates it.
         /// Also recreates the backing file if dimensions on disc are less than those in memory. </summary>
         BlockDBFile ValidateBackingFile(string path) {
-            BlockDBFile format = BlockDBFile.V1;
+            BlockDBFile format = BlockDBFile.Format;
             Vec3U16 fileDims;
 
             if (!File.Exists(path)) {
@@ -213,11 +214,15 @@ namespace MCGalaxy.DB
         
                 
         static FileStream OpenWrite(string path) { 
-            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite); 
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete); 
         }
         
         static FileStream OpenRead(string path) {
-            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite); 
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); 
+        }
+
+        static FileStream OpenReadWrite(string path) {
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete); 
         }
     }
 }
