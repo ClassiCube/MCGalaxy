@@ -87,5 +87,50 @@ namespace MCGalaxy
             }
             return true;
         }
+
+        /// <summary> Attempts to delete a backup of the given map </summary>
+        public static void DeleteBackup(Player p, string map, string backup) {
+            string path = FindBackup(p, map, ref backup);
+            if (path == null) return;
+            
+            LevelActions.DeleteBackup(map, backup);
+            p.Message("Deleted backup {0}.", backup);
+        }
+
+        public const string LATEST_BACKUP_FLAG = "*latest";
+        /// <summary>
+        /// Returns path of main .lvl of given backup for given map, otherwise null
+        /// Supports LATEST_FLAG as backup number to return latest backup path.
+        /// </summary>
+        public static string FindBackup(Player p, string map, ref string backup) {
+            LevelConfig cfg = LevelInfo.GetConfig(map);
+            string basePath = LevelInfo.BackupBasePath(map);
+            
+            if (!Directory.Exists(basePath)) {
+                p.Message("{0}{1} &Shas no backups.", cfg.Color, map);
+                return null;
+            }
+            
+            if (backup == LATEST_BACKUP_FLAG) {
+                int latest = LevelInfo.LatestBackup(map);
+                if (latest == 0) {
+                    p.Message("{0}{1} &Shas no numbered backups, " +
+                        "so the latest backup cannot be determined.", cfg.Color, map);
+                    return null;
+                }
+                backup = latest.ToString();
+            }
+
+            if (!Formatter.ValidFilename(p, backup)) return null;
+            string path = LevelInfo.BackupFilePath(map, backup);
+
+            if (!File.Exists(path)) {
+                p.Message("Backup \"{0}\" for {1}{2} &Scould not be found.", 
+                          backup, cfg.Color, map);
+                OutputBackups(p, map, cfg);
+                return null;
+            }
+            return path;
+        }
     }
 }

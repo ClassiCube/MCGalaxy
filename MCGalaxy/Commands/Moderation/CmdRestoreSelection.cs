@@ -34,16 +34,13 @@ namespace MCGalaxy.Commands.Moderation {
 
         public override void Use(Player p, string message, CommandData data) {
             if (message.Length == 0) { Help(p); return; }
-            if (!Formatter.ValidMapName(p, message)) return;
             
-            string path = LevelInfo.BackupFilePath(p.level.name, message);
-            if (File.Exists(path)) {
-                p.Message("Select two corners for restore.");
-                p.MakeSelection(2, "Selecting region for &SRestore", path, DoRestore);
-            } else {
-                p.Message("Backup {0} does not exist.", message);
-                LevelOperations.OutputBackups(p, p.level);
-            }
+            string backup = message;
+            string path   = LevelOperations.FindBackup(p, p.level.name, ref backup);
+            if (path == null) return;
+            
+            p.Message("Select two corners for restore.");
+            p.MakeSelection(2, "Selecting region for &SRestore", path, DoRestore);
         }
         
         bool DoRestore(Player p, Vec3S32[] marks, object state, BlockID block) {

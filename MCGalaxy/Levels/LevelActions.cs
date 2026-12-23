@@ -174,15 +174,10 @@ namespace MCGalaxy
             return true;
         }
 
-        /// <summary>
-        /// Deletes the backup of the given map, if found. 
-        /// Supports LevelInfo.LATEST_MUSEUM_FLAG as backup to return latest backup path.
-        /// </summary>
-        public static void DeleteBackup(Player p, string map, string backup) {
-            string discard;
-            if (!LevelInfo.GetBackupPath(p, map, backup, out discard)) return;
-            
-            foreach (Player pl in PlayerInfo.Online.Items) {
+        /// <summary> Deletes the backup of the given map </summary>
+        public static void DeleteBackup(string map, string backup) {
+            foreach (Player pl in PlayerInfo.Online.Items) 
+            {
                 //Find if any player is in a museum of the level backup being deleted
                 if (pl.level.MapName.CaselessEq(map) && pl.level.IsMuseum) {
                     //Move everyone out of that museum.
@@ -194,8 +189,8 @@ namespace MCGalaxy
                 }
             }
 
-            Directory.Delete(LevelInfo.BackupDirPath(map, backup), true);
-            p.Message("Deleted backup {0}.", backup);
+            string path = LevelInfo.BackupDirPath(map, backup);
+            Directory.Delete(path, true);
         }
         
         static void DeleteDatabaseTables(string map) {

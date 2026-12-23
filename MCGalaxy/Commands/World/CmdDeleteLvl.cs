@@ -82,11 +82,10 @@ namespace MCGalaxy.Commands.World {
             }
             bool confirmed = words.Length == 3 && words[2].CaselessEq("confirm");
             
-            string map = Matcher.FindMaps(p, words[0]);
-            if (map == null) return;
+            string map = words[0];
             if (!LevelInfo.Check(p, p.Rank, map, "delete this map's backups")) return;
             
-            string backup = words[1].ToLower();
+            string backup = words[1];
             if (!confirmed) {
                 p.Message("You are about to &Wpermanently delete&S backup \"{0}\" from level \"{1}\"",
                     backup, map);
@@ -101,7 +100,7 @@ namespace MCGalaxy.Commands.World {
                 return;
             }
 
-            LevelActions.DeleteBackup(p, map, backup);
+            LevelOperations.DeleteBackup(p, map, backup);
         }
         
         public override void Help(Player p) {

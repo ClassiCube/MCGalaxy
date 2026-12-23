@@ -42,14 +42,12 @@ namespace MCGalaxy.Commands.World {
             }
 
             if (!LevelInfo.Check(p, data.Rank, lvl, "restore a backup of this level")) return;
-            string path = LevelInfo.BackupFilePath(lvl.name, args[0]);
             
-            if (File.Exists(path)) {
-                DoRestore(lvl, args[0]);
-            } else {
-                p.Message("Backup {0} does not exist.", args[0]); 
-                LevelOperations.OutputBackups(p, lvl);
-            }
+            string backup = args[0];
+            string path = LevelOperations.FindBackup(p, lvl.name, ref backup);
+            if (path == null) return;
+            
+            DoRestore(lvl, backup);
         }
         
         static void DoRestore(Level lvl, string backup) {

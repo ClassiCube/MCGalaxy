@@ -38,6 +38,7 @@ namespace MCGalaxy.Commands.World {
             string path;
             if (backupArg == CURRENT_FLAG) {
                 path = LevelInfo.MapPath(mapArg);
+                
                 if (!LevelInfo.MapExists(mapArg)) {
                     if (Directory.Exists(LevelInfo.BackupBasePath(mapArg))) {
                         p.Message("&WLevel \"{0}\" does not currently exist, &Showever:", mapArg);
@@ -48,7 +49,8 @@ namespace MCGalaxy.Commands.World {
                     return;
                 }
             } else {
-                if (!LevelInfo.GetBackupPath(p, mapArg, backupArg, out path)) return;
+                path = LevelOperations.FindBackup(p, mapArg, ref backupArg);
+                if (path == null) return;
             }
 
             string formattedMuseumName;
@@ -76,7 +78,7 @@ namespace MCGalaxy.Commands.World {
         public override void Help(Player p) {
             p.Message("&T/Museum <level> [backup]");
             p.Message("&HVisits the [backup] of <level>");
-            p.Message("&T/Museum <level> {0}", LevelInfo.LATEST_MUSEUM_FLAG);
+            p.Message("&T/Museum <level> {0}", LevelOperations.LATEST_BACKUP_FLAG);
             p.Message("&HVisits the latest backup of <level>");
             p.Message("&T/Museum <level> {0}", CURRENT_FLAG);
             p.Message("&HVisits <level> as it is currently stored on disk.");
