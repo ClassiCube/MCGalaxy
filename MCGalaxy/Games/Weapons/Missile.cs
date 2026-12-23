@@ -19,23 +19,23 @@ using System;
 using System.Collections.Generic;
 using MCGalaxy.Drawing.Ops;
 using MCGalaxy.Maths;
+using MCGalaxy.Network;
 using MCGalaxy.Tasks;
 using BlockID = System.UInt16;
 
-namespace MCGalaxy.Games 
+namespace MCGalaxy.Games
 {
     /// <summary> Represents a missile that adjusts the direction it is
     /// travelling in based on the player's current orientation. </remarks>
-    public class Missile : Weapon 
+    public class Missile : Weapon
     {
         public override string Name { get { return "Missile"; } }
         public WeaponType type;
-        
-        protected override void OnDisabled(Player p) { }
 
         protected override void OnActivated(Vec3F32 dir, BlockID block) {
             MissileData args = new MissileData();
             args.block = block;
+            args.level = p.level;
             args.type  = type;
             args.pos   = (Vec3U16)p.Pos.BlockCoords;
 
@@ -45,7 +45,9 @@ namespace MCGalaxy.Games
             Disable();
         }
         
-        protected class MissileData : AmmunitionData 
+        protected override void OnDisabled(Player p) { }
+        
+        protected class MissileData : AmmunitionData
         {
             public WeaponType type;
             public Vec3U16 pos;
@@ -64,25 +66,30 @@ namespace MCGalaxy.Games
         }
         
         void MissileCallback(SchedulerTask task) {
+            BufferedBlockSender buffer = p.weaponBuffer;
             MissileData args = (MissileData)task.State;
-            if (args.moving) { PerformMove(args); return; }
+            buffer.level = args.level;
             
-            if (args.visible.Count > 0) {
-                Vec3U16 pos = args.visible[0];
-                args.visible.RemoveAt(0);
-                p.level.Blockchange(pos.X, pos.Y, pos.Z, Block.Air, true);
+            if (args.level != p.level) {
+                RevertAllVisible(args.visible, buffer);
+                task.Repeating = false;
+            } if (args.moving) {
+                PerformMove(args, buffer);
+            } else {
+                task.Repeating = RevertOldestVisible(args.visible, buffer);
             }
-            task.Repeating = args.visible.Count > 0;
+            
+            buffer.Flush(); // TODO bufferedblocksender across missiles
         }
         
-        void PerformMove(MissileData args) {
+        void PerformMove(MissileData args, BufferedBlockSender buffer) {
             while (true) {
                 args.iterations++;
                 Vec3U16 target = MissileTarget(args);
                 FindNext(target, ref args.pos, args.buffer);
 
                 if (args.iterations <= 3) continue;
-                args.moving = MoveMissile(args, args.pos, target);
+                args.moving = MoveMissile(args, args.pos, target, buffer);
                 return;
             }
         }
@@ -92,7 +99,7 @@ namespace MCGalaxy.Games
             args.dir   = DirUtils.GetDirVector(p.Rot.RotY, p.Rot.HeadX);
             int i;
             
-            for (i = 1; ; i++) 
+            for (i = 1; ; i++)
             {
                 Vec3U16 target = args.PosAt(i);
                 BlockID block  = p.level.GetBlock(target.X, target.Y, target.Z);
@@ -106,13 +113,12 @@ namespace MCGalaxy.Games
             return args.PosAt(i - 1);
         }
         
-        bool MoveMissile(MissileData args, Vec3U16 pos, Vec3U16 target) {
+        bool MoveMissile(MissileData args, Vec3U16 pos, Vec3U16 target, BufferedBlockSender buffer) {
             BlockID block = p.level.GetBlock(pos.X, pos.Y, pos.Z);
             if (block != Block.Air && !args.all.Contains(pos) && OnHitBlock(args, pos, block))
                 return false;
 
-            p.level.Blockchange(pos.X, pos.Y, pos.Z, args.block);
-            args.visible.Add(pos);
+            AddVisible(args.visible, buffer, pos, args.block);
             args.all.Add(pos);
             if (HitsPlayer(args, pos)) return false;
 
@@ -122,12 +128,10 @@ namespace MCGalaxy.Games
             }
 
             if (args.visible.Count > 12) {
-                pos = args.visible[0];
-                p.level.Blockchange(pos.X, pos.Y, pos.Z, Block.Air, true);
-                args.visible.RemoveAt(0);
+                RevertOldestVisible(args.visible, buffer);
             }
             return true;
-        }       
+        }
         
         bool HitsPlayer(MissileData args, Vec3U16 pos) {
             Player pl = PlayerAt(p, pos, true);
@@ -143,9 +147,9 @@ namespace MCGalaxy.Games
             pos.X = end.X; pos.Y = end.Y; pos.Z = end.Z;
             buffer.Clear();
         }
-    }   
-        
-    public class PenetrativeMissile : Missile 
+    }
+    
+    public class PenetrativeMissile : Missile
     {
         public override string Name { get { return "Penetrative missile"; } }
         
@@ -158,8 +162,8 @@ namespace MCGalaxy.Games
             return false;
         }
     }
-       
-    public class ExplosiveMissile : Missile 
+    
+    public class ExplosiveMissile : Missile
     {
         public override string Name { get { return "Explosive missile"; } }
         
@@ -170,14 +174,14 @@ namespace MCGalaxy.Games
                 base.OnHitPlayer(args, pl);
             }
         }
-                
+        
         protected override bool OnHitBlock(MissileData args, Vec3U16 pos, BlockID block) {
             if (p.level.physics >= 3) p.level.MakeExplosion(pos.X, pos.Y, pos.Z, 1);
             return true;
         }
     }
-        
-    public class TeleportMissile : Missile 
+    
+    public class TeleportMissile : Missile
     {
         public override string Name { get { return "Teleporter missile"; } }
         

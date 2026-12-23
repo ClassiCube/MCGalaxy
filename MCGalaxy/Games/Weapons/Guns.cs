@@ -39,26 +39,22 @@ namespace MCGalaxy.Games
             args.block  = block;
             
             args.start  = (Vec3U16)p.Pos.BlockCoords;
+            args.level  = p.level;
             args.dir    = dir;
             args.iterations = 4;
             return args;
         }
         
-        protected void BufferedRevert(Vec3U16 pos, BufferedBlockSender buffer) {
-            int index;
-            BlockID block = p.level.GetBlock(pos.X, pos.Y, pos.Z, out index);
-            
-            if (index == -1) return;
-            buffer.Add(index, block);
-        }
-        
         
         protected void GunCallback(SchedulerTask task) {
             BufferedBlockSender buffer = p.weaponBuffer;
-            buffer.level = p.level;
             AmmunitionData args = (AmmunitionData)task.State;
-            
-            if (args.moving) {
+            buffer.level = args.level;
+                        
+            if (args.level != p.level) {
+                RevertAllVisible(args.visible, buffer);
+                task.Repeating = false;
+            } else if (args.moving) {
                 args.moving    = TickGun(args, buffer);
             } else {
                 task.Repeating = TickRevert(task, buffer);
@@ -78,34 +74,26 @@ namespace MCGalaxy.Games
                 if (cur != Block.Air && !args.all.Contains(pos) && OnHitBlock(args, pos, cur))
                     return false;
 
-                buffer.Add(p.level.PosToInt(pos.X, pos.Y, pos.Z), args.block);
-                args.visible.Add(pos);
+                AddVisible(args.visible, buffer, pos, args.block);
                 args.all.Add(pos);
                 
                 Player pl = PlayerAt(p, pos, true);
                 if (pl != null) { OnHitPlayer(args, pl); return false; }
+                
                 if (TickMove(args, buffer)) return true;
             }
         }
         
         protected virtual bool TickMove(AmmunitionData args, BufferedBlockSender buffer) {
             if (args.iterations > 12) {
-                Vec3U16 pos = args.visible[0];
-                args.visible.RemoveAt(0);
-                BufferedRevert(pos, buffer);
+                RevertOldestVisible(args.visible, buffer);
             }
             return true;
         }
         
         protected virtual bool TickRevert(SchedulerTask task, BufferedBlockSender buffer) {
             AmmunitionData args = (AmmunitionData)task.State;
-            
-            if (args.visible.Count > 0) {
-                Vec3U16 pos = args.visible[0];
-                args.visible.RemoveAt(0);
-                BufferedRevert(pos, buffer);
-            }
-            return args.visible.Count > 0;
+            return RevertOldestVisible(args.visible, buffer);
         }
         
 
@@ -171,11 +159,7 @@ namespace MCGalaxy.Games
                 task.Delay = TimeSpan.FromMilliseconds(400);
                 args.all.Clear();
             } else {
-                foreach (Vec3U16 pos in args.visible) 
-                {
-                    BufferedRevert(pos, buffer);
-                }
-                args.visible.Clear();
+                RevertAllVisible(args.visible, buffer);
             }
             return args.visible.Count > 0;
         }

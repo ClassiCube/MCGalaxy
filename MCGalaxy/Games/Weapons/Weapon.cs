@@ -142,12 +142,47 @@ namespace MCGalaxy.Games
             if (type.CaselessEq("laser"))    return WeaponType.Laser;
             return WeaponType.Invalid;
         }
+        
+        
+        protected void AddVisible(List<Vec3U16> visible, BufferedBlockSender buffer, 
+                                  Vec3U16 pos, BlockID block) {
+            int index = p.level.PosToInt(pos.X, pos.Y, pos.Z);
+            buffer.Add(index, block);
+            visible.Add(pos);
+        }
+        
+        protected bool RevertOldestVisible(List<Vec3U16> visible, BufferedBlockSender buffer) {
+            if (visible.Count == 0) return false;
+            
+            Vec3U16 oldest = visible[0];
+            visible.RemoveAt(0);
+            BufferedRevert(oldest, buffer);
+            
+            return visible.Count > 0;
+        }
+        
+        protected void RevertAllVisible(List<Vec3U16> visible, BufferedBlockSender buffer) {
+            foreach (Vec3U16 pos in visible)
+            {
+                BufferedRevert(pos, buffer);
+            }
+            visible.Clear();
+        }
+        
+        protected void BufferedRevert(Vec3U16 pos, BufferedBlockSender buffer) {
+            int index;
+            BlockID block = p.level.GetBlock(pos.X, pos.Y, pos.Z, out index);
+            
+            if (index == -1) return;
+            buffer.Add(index, block);
+        }
     }
     
     public enum WeaponType { Invalid, Normal, Destroy, Teleport, Explode, Laser };
     
     public class AmmunitionData 
     {
+        public Level level;
         public BlockID block;
         public Vec3U16 start;
         public Vec3F32 dir;
