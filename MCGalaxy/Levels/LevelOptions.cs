@@ -91,7 +91,9 @@ namespace MCGalaxy {
             Player[] players = PlayerInfo.Online.Items;
             foreach (Player pl in players) 
             {
-                // Some clients will freeze or crash if we send a MOTD packet, but don't follow it up by a new map.
+                if (pl.level != lvl) continue;
+                
+                // Some clients will freeze or crash if sent a MOTD packet, but it isn't followed up by a new map.
                 // Hnece only send MOTD for clients supporting InstantMOTD CPE extension
                 if (pl.Supports(CpeExt.InstantMOTD)) {
                     pl.SendMapMotd();
