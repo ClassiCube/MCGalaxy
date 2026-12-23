@@ -83,8 +83,13 @@ namespace MCGalaxy.Network
                 ProcessHeader(value);
                 i = end + 2;
             }
+            
+            if (i == 0 && bufferLen > MAX_HEADER_LEN) 
+                throw new InvalidOperationException("header too long");
             return i;
         }
+        
+        const int MAX_HEADER_LEN = 8192;
         
         int state, opcode, frameLen, maskRead, frameRead;
         byte[] mask = new byte[4], frame;
