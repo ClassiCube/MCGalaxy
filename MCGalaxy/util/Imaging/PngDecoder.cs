@@ -87,6 +87,7 @@ namespace MCGalaxy.Util.Imaging
                 int offset   = AdvanceOffset(4 + 4);
                 int dataSize = MemUtils.ReadI32_BE(src, offset + 0);
                 int fourCC   = MemUtils.ReadI32_BE(src, offset + 4);
+                if (dataSize < 0) Fail("data size");
 
                 switch (fourCC) {
                         // 11.2.2 IHDR Image header
