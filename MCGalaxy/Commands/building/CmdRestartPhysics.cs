@@ -68,7 +68,7 @@ namespace MCGalaxy.Commands.Building {
         bool Parse(Player p, string name, string arg, ref byte type, ref byte value, ref byte isExt) {
             if (name == "revert") {
                 BlockID block;
-                if (!CommandParser.GetBlock(p, arg, out block)) return false;
+                if (!CommandParser.GetBlockIfAllowed(p, arg, "activate", out block)) return false;
 
                 type = PhysicsArgs.Revert; value = (BlockRaw)block;
                 isExt = (byte)(block >> Block.ExtendedShift);
@@ -91,33 +91,45 @@ namespace MCGalaxy.Commands.Building {
         bool DoRestart(Player p, Vec3S32[] m, object state, BlockID block) {
             PhysicsArgs args = (PhysicsArgs)state;
             List<int> buffer = new List<int>();
-            int index;
+            Level lvl = p.level;
             
-            for (int y = Math.Min(m[0].Y, m[1].Y); y <= Math.Max(m[0].Y, m[1].Y); y++)
-                for (int z = Math.Min(m[0].Z, m[1].Z); z <= Math.Max(m[0].Z, m[1].Z); z++)
-                    for (int x = Math.Min(m[0].X, m[1].X); x <= Math.Max(m[0].X, m[1].X); x++)
+            ushort minX = (ushort)Math.Min(m[0].X, m[1].X), maxX = (ushort)Math.Max(m[0].X, m[1].X);
+            ushort minY = (ushort)Math.Min(m[0].Y, m[1].Y), maxY = (ushort)Math.Max(m[0].Y, m[1].Y);
+            ushort minZ = (ushort)Math.Min(m[0].Z, m[1].Z), maxZ = (ushort)Math.Max(m[0].Z, m[1].Z);
+            
+            int maxCount = args.Raw == 0 ?
+                Server.Config.PhysicsRestartNormLimit : Server.Config.PhysicsRestartLimit;
+            
+            for (ushort y = minY; y <= maxY; y++)
+                for (ushort z = minZ; z <= maxZ; z++)
+                    for (ushort x = minX; x <= maxX; x++)
             {
-                if (!p.level.IsAirAt((ushort)x, (ushort)y, (ushort)z, out index)) {
-                    buffer.Add(index);
-                }
+                int index; // TODO fast index calc, use FastGetBlock
+                BlockID cur = lvl.GetBlock(x, y, z, out index);
+                
+                if (cur == Block.Air) continue;
+                if (!lvl.CheckAffect(p, x, y, z, cur, Block.Air)) continue; // TODO check revert block rather than air
+                if (buffer.Count > maxCount) break;
+                
+                buffer.Add(index);
             }
 
             if (args.Raw == 0) {
-                if (buffer.Count > Server.Config.PhysicsRestartNormLimit) {
-                    p.Message("Cannot restart more than " + Server.Config.PhysicsRestartNormLimit + " blocks.");
-                    p.Message("Tried to restart " + buffer.Count + " blocks.");
+                if (buffer.Count > maxCount) {
+                    p.Message("Cannot restart more than {0} blocks.", maxCount);
+                    p.Message("Tried to restart {0} blocks.", buffer.Count);
                     return false;
                 }
-            } else if (buffer.Count > Server.Config.PhysicsRestartLimit) {
-                p.Message("Tried to add physics to " + buffer.Count + " blocks.");
-                p.Message("Cannot add physics to more than " + Server.Config.PhysicsRestartLimit + " blocks.");
+            } else if (buffer.Count > maxCount) {
+                p.Message("Tried to add physics to {0} blocks.", buffer.Count);
+                p.Message("Cannot add physics to more than {0} blocks.", maxCount);
                 return false;
             }
 
-            foreach (int index1 in buffer) {
-                p.level.AddCheck(index1, true, args);
+            foreach (int index in buffer) {
+                lvl.AddCheck(index, true, args);
             }
-            p.Message("Activated " + buffer.Count + " blocks.");
+            p.Message("Activated {0} blocks.", buffer.Count);
             return true;
         }
         
