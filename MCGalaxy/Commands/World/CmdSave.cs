@@ -30,6 +30,7 @@ namespace MCGalaxy.Commands.World {
 
         public override void Use(Player p, string message, CommandData data) {
             if (message.CaselessEq("all")) { SaveAll(p); return; }
+            
             if (message.Length == 0) {
                 if (p.IsSuper) { SaveAll(p); }
                 else { Save(p, p.level, ""); }
@@ -37,15 +38,18 @@ namespace MCGalaxy.Commands.World {
             }
             
             string[] args = message.SplitSpaces();
-            if (args.Length <= 2) {
-                Level lvl = Matcher.FindLevels(p, args[0]);
-                if (lvl == null) return;
-                
-                string restore = args.Length > 1 ? args[1].ToLower() : "";
-                Save(p, lvl, restore);
-            } else {
-                Help(p);
+            if (args.Length > 2) { Help(p); return; }
+            
+            Level lvl = Matcher.FindLevels(p, args[0]);
+            if (lvl == null) return;
+            
+            string restore = "";
+            if (args.Length > 1) {
+                restore = args[1].ToLower();
+                if (!Formatter.ValidFilename(p, restore)) return;
             }
+            
+            Save(p, lvl, restore);
         }
         
         static void SaveAll(Player p) {
