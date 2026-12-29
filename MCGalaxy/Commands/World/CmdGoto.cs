@@ -62,17 +62,18 @@ namespace MCGalaxy.Commands.World {
 
             // randomly visit a specified subset of all levels
             if (args.Length > 1) {
-                List<string> maps = Wildcard.Filter(files, args[1],
-                                                    mapFile => Path.GetFileNameWithoutExtension(mapFile));
-                if (maps.Count == 0) {
+                List<string> matches = Wildcard.Filter(files, args[1],
+                                                       mapFile => Path.GetFileNameWithoutExtension(mapFile));
+                if (matches.Count == 0) {
                     p.Message("No maps found containing \"{0}\"", args[1]);
                     return GrResult.NoLevels;
                 }
-                map = maps[r.Next(maps.Count)];
+                map = matches[r.Next(matches.Count)];
             } else {
                 map = files[r.Next(files.Length)];
-                map = Path.GetFileNameWithoutExtension(map);
             }
+            
+            map = Path.GetFileNameWithoutExtension(map);
             if (p.level.name == map) {
                 // try again silently
                 return GrResult.NoPermission;
