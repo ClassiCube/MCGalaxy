@@ -1,4 +1,13 @@
-﻿v 1.9.5.4
+﻿v 1.9.5.5
+Improved: For flat type levels, default spawn point is now at ground height (thanks @Goodlyay)
+Improved: PNG decoder now supports 16 bits per sample images
+Improved: Message formatting in /eat (thanks @Goodlyay)
+Fixed: Various security vulnerabilities
+Fixed: Avoid errors being logged by ip throttler when connection is immediately closed
+Fixed: Certain CP437 characters sometimes being unnecessarily trimmed in message blocks (thanks @Goodlyay)
+Removed: opchat and adminchat new shortcut reminder message (feature was deprecated 9 years ago, thanks @Goodlyay)
+
+v 1.9.5.4
 Added: `/os` maps can now be renamed with `/os rename` (thanks @SpiralP and @Goodlyay, can be turned off in server.properties)
 Added: ToggleBlockList CPE (Thanks @VenkSociety)
 Added: `/copyslot clear` (thanks @lordmaker1234)
@@ -45,6 +54,7 @@ Plugins: Added plugins loaded event (thanks @Celsiusss)
 
 v 1.9.5.3
 Fixed: some commands being usable in cases they shouldn't have been
+
 v 1.9.5.2
 Added: NotifyAction CPE.
 Added: Badwords exceptions
