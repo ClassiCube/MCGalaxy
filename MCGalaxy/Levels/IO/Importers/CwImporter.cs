@@ -143,7 +143,7 @@ namespace MCGalaxy.Levels.IO {
             bool hasBlockDefs = false;
             
             foreach (NbtTag tag in blocks) {
-                if (tag.TagType != NbtTagType.Compound) continue;
+                if (tag.TagType != NbtTagType.TAG_COMPOUND) continue;
                 
                 NbtCompound props = (NbtCompound)tag;
                 BlockDefinition def = new BlockDefinition();

@@ -141,6 +141,9 @@ namespace MCGalaxy.Levels.IO
             for (int i = 0; i < count; i++) {
                 try {
                     ParseZone(lvl, ref buffer, gs);
+                } catch (EndOfStreamException ex) {
+                    Logger.LogError("Error importing zone #" + i + " from MCSharp map", ex);
+                    return;
                 } catch (Exception ex) {
                     Logger.LogError("Error importing zone #" + i + " from MCSharp map", ex);
                 }

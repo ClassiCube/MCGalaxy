@@ -29,11 +29,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using MCGalaxy;
 
 namespace fNbt {
     /// <summary> A tag containing a single byte. </summary>
     public sealed class NbtByte : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.Byte; } }
+        public override byte TagType { get { return NbtTagType.TAG_BYTE; } }
         public byte Value;
 
         internal override void ReadTag(NbtBinaryReader reader) {
@@ -43,9 +44,8 @@ namespace fNbt {
 
     /// <summary> A tag containing an array of bytes. </summary>
     public sealed class NbtByteArray : NbtTag {
-        static readonly byte[] empty = new byte[0];
-        public override NbtTagType TagType { get { return NbtTagType.ByteArray; } }
-        public byte[] Value = empty;
+        public override byte TagType { get { return NbtTagType.TAG_BYTE_ARRAY; } }
+        public byte[] Value;
 
         internal override void ReadTag(NbtBinaryReader reader) {
             int length = reader.ReadInt32();
@@ -59,32 +59,31 @@ namespace fNbt {
 
     /// <summary> A tag containing a set of other named tags. Order is not guaranteed. </summary>
     public sealed class NbtCompound : NbtTag, IEnumerable<NbtTag> {
-        public override NbtTagType TagType { get { return NbtTagType.Compound; } }
+        public override byte TagType { get { return NbtTagType.TAG_COMPOUND; } }
         readonly Dictionary<string, NbtTag> tags = new Dictionary<string, NbtTag>();
-
-        public NbtCompound() {}
-        public NbtCompound(string tagName) { Name = tagName; }
         
         public override NbtTag this[string tagName] {
             get {
                 NbtTag result;
-                if (tags.TryGetValue(tagName, out result)) return result;
-                return null;
+                tags.TryGetValue(tagName, out result);
+                return result;
             }
         }
 
         public bool Contains(string tagName) { return tags.ContainsKey(tagName); }
 
         internal override void ReadTag(NbtBinaryReader reader) {
+            reader.IncreaseDepth();
             while (true) {
-                NbtTagType nextTag = reader.ReadTagType();
-                if (nextTag == NbtTagType.End) return;
+                byte nextTag = reader.ReadByte();
+                if (nextTag == NbtTagType.TAG_END) break;
                 NbtTag newTag = Construct(nextTag);
                 
-                newTag.Name = reader.ReadString();
+                string name = reader.ReadString();
                 newTag.ReadTag(reader);
-                tags.Add(newTag.Name, newTag);
+                tags.Add(name, newTag);
             }
+            reader.DecreaseDepth();
         }
 
         public IEnumerator<NbtTag> GetEnumerator() { return tags.Values.GetEnumerator(); }
@@ -92,7 +91,7 @@ namespace fNbt {
     }
 
     public sealed class NbtDouble : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.Double; } }
+        public override byte TagType { get { return NbtTagType.TAG_DOUBLE; } }
         public double Value;
 
         internal override void ReadTag(NbtBinaryReader reader) {
@@ -101,7 +100,7 @@ namespace fNbt {
     }
 
     public sealed class NbtFloat : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.Float; } }
+        public override byte TagType { get { return NbtTagType.TAG_FLOAT; } }
         public float Value;
         
         internal override void ReadTag(NbtBinaryReader reader) {
@@ -111,7 +110,7 @@ namespace fNbt {
 
     /// <summary> A tag containing a single signed 32-bit integer. </summary>
     public sealed class NbtInt : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.Int; } }
+        public override byte TagType { get { return NbtTagType.TAG_INT; } }
         public int Value;
 
         internal override void ReadTag(NbtBinaryReader reader) {
@@ -121,7 +120,7 @@ namespace fNbt {
 
     /// <summary> A tag containing an array of signed 32-bit integers. </summary>
     public sealed class NbtIntArray : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.IntArray; } }
+        public override byte TagType { get { return NbtTagType.TAG_INT_ARRAY; } }
         public int[] Value;
 
         internal override void ReadTag(NbtBinaryReader reader) {
@@ -137,27 +136,30 @@ namespace fNbt {
 
     /// <summary> A tag containing a list of unnamed tags, all of the same kind. </summary>
     public sealed class NbtList : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.List; } }
-        public readonly List<NbtTag> Tags = new List<NbtTag>();
-        public NbtTagType ListType;
+        public override byte TagType { get { return NbtTagType.TAG_LIST; } }
+        public NbtTag[] Tags;
 
         internal override void ReadTag(NbtBinaryReader reader) {
-            ListType = reader.ReadTagType();
-
+            byte type  = reader.ReadByte();
             int length = reader.ReadInt32();
+            
             if (length < 0) throw new InvalidDataException("Negative list size given");
+            Tags = new NbtTag[length];
+            reader.IncreaseDepth();
 
-            for (int i = 0; i < length; i++) {
-                NbtTag newTag = NbtTag.Construct(ListType);
-                newTag.ReadTag(reader);
-                Tags.Add(newTag);
+            for (int i = 0; i < length; i++)
+            {
+                NbtTag child = NbtTag.Construct(type);
+                child.ReadTag(reader);
+                Tags[i] = child;
             }
+            reader.DecreaseDepth();
         }
     }
 
     /// <summary> A tag containing a single signed 64-bit integer. </summary>
     public sealed class NbtLong : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.Long; } }
+        public override byte TagType { get { return NbtTagType.TAG_LONG; } }
         public long Value;
 
         internal override void ReadTag(NbtBinaryReader reader) {
@@ -167,7 +169,7 @@ namespace fNbt {
 
     /// <summary> A tag containing a single signed 16-bit integer. </summary>
     public sealed class NbtShort : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.Short; } }
+        public override byte TagType { get { return NbtTagType.TAG_SHORT; } }
         public short Value;
 
         internal override void ReadTag(NbtBinaryReader reader) {
@@ -177,7 +179,7 @@ namespace fNbt {
 
     /// <summary> A tag containing a single string. String is stored in UTF-8 encoding. </summary>
     public sealed class NbtString : NbtTag {
-        public override NbtTagType TagType { get { return NbtTagType.String; } }
+        public override byte TagType { get { return NbtTagType.TAG_STRING; } }
         public string Value;
 
         internal override void ReadTag(NbtBinaryReader reader) {
@@ -187,8 +189,7 @@ namespace fNbt {
 
     /// <summary> Base class for different kinds of named binary tags. </summary>
     public abstract class NbtTag {
-        public abstract NbtTagType TagType { get; }
-        public string Name;
+        public abstract byte TagType { get; }
 
         internal abstract void ReadTag(NbtBinaryReader reader);
 
@@ -199,14 +200,14 @@ namespace fNbt {
 
         public byte ByteValue {
             get {
-                if (TagType == NbtTagType.Byte) return ((NbtByte)this).Value;
+                if (TagType == NbtTagType.TAG_BYTE) return ((NbtByte)this).Value;
                 throw new InvalidCastException("Cannot get ByteValue from " + TagType);
             }
         }
         
         public float FloatValue {
             get {
-                if (TagType == NbtTagType.Float) return ((NbtFloat)this).Value;
+                if (TagType == NbtTagType.TAG_FLOAT) return ((NbtFloat)this).Value;
                 throw new InvalidCastException("Cannot get FloatValue from " + TagType);
             }
         }
@@ -214,8 +215,8 @@ namespace fNbt {
         public short ShortValue {
             get {
                 switch (TagType) {
-                    case NbtTagType.Byte: return ((NbtByte)this).Value;
-                    case NbtTagType.Short: return ((NbtShort)this).Value;
+                        case NbtTagType.TAG_BYTE: return ((NbtByte)this).Value;
+                        case NbtTagType.TAG_SHORT: return ((NbtShort)this).Value;
                     default:
                         throw new InvalidCastException("Cannot get ShortValue from " + TagType);
                 }
@@ -225,9 +226,9 @@ namespace fNbt {
         public int IntValue {
             get {
                 switch (TagType) {
-                    case NbtTagType.Byte: return ((NbtByte)this).Value;
-                    case NbtTagType.Short: return ((NbtShort)this).Value;
-                    case NbtTagType.Int:  return ((NbtInt)this).Value;
+                        case NbtTagType.TAG_BYTE: return ((NbtByte)this).Value;
+                        case NbtTagType.TAG_SHORT: return ((NbtShort)this).Value;
+                        case NbtTagType.TAG_INT:  return ((NbtInt)this).Value;
                     default:
                         throw new InvalidCastException("Cannot get IntValue from " + TagType);
                 }
@@ -236,197 +237,184 @@ namespace fNbt {
 
         public byte[] ByteArrayValue {
             get {
-                if (TagType == NbtTagType.ByteArray) return ((NbtByteArray)this).Value;
+                if (TagType == NbtTagType.TAG_BYTE_ARRAY) return ((NbtByteArray)this).Value;
                 throw new InvalidCastException("Cannot get ByteArrayValue from " + TagType);
             }
         }
         
         public string StringValue {
             get {
-                if (TagType == NbtTagType.String) return ((NbtString)this).Value;
+                if (TagType == NbtTagType.TAG_STRING) return ((NbtString)this).Value;
                 throw new InvalidCastException("Cannot get StringValue from " + TagType);
             }
         }
         
-        internal static NbtTag Construct(NbtTagType type) {
+        internal static NbtTag Construct(byte type) {
             switch (type) {
-                case NbtTagType.Byte: return new NbtByte();
-                case NbtTagType.Short: return new NbtShort();
-                case NbtTagType.Int: return new NbtInt();
-                case NbtTagType.Long: return new NbtLong();
-                case NbtTagType.Float: return new NbtFloat();
-                case NbtTagType.Double: return new NbtDouble();
-                case NbtTagType.ByteArray: return new NbtByteArray();
-                case NbtTagType.String: return new NbtString();
-                case NbtTagType.List: return new NbtList();
-                case NbtTagType.Compound: return new NbtCompound();
-                case NbtTagType.IntArray: return new NbtIntArray();
+                    case NbtTagType.TAG_BYTE: return new NbtByte();
+                    case NbtTagType.TAG_SHORT: return new NbtShort();
+                    case NbtTagType.TAG_INT: return new NbtInt();
+                    case NbtTagType.TAG_LONG: return new NbtLong();
+                    case NbtTagType.TAG_FLOAT: return new NbtFloat();
+                    case NbtTagType.TAG_DOUBLE: return new NbtDouble();
+                    case NbtTagType.TAG_BYTE_ARRAY: return new NbtByteArray();
+                    case NbtTagType.TAG_STRING: return new NbtString();
+                    case NbtTagType.TAG_LIST: return new NbtList();
+                    case NbtTagType.TAG_COMPOUND: return new NbtCompound();
+                    case NbtTagType.TAG_INT_ARRAY: return new NbtIntArray();
             }
-            return null;
+            throw new InvalidDataException("Unsupported NBT tag type: " + type);
         }
     }
 
     /// <summary> BinaryReader wrapper that takes care of reading primitives from an NBT stream,
     /// while taking care of endianness, string encoding, and skipping. </summary>
-    internal sealed class NbtBinaryReader : BinaryReader {
-        readonly byte[] buffer = new byte[sizeof(double)];
-        readonly bool swapNeeded;
-        // avoid allocation for small strings (which is majority of them)
-        readonly byte[] strBuffer = new byte[64];
+    internal sealed class NbtBinaryReader
+    {
+        // 64 bytes to avoid allocation for small strings (which is majority of them)
+        readonly byte[] buffer = new byte[64];
+        readonly Stream input;
 
-        public NbtBinaryReader(Stream input, bool bigEndian) : base(input) {
-            swapNeeded = (BitConverter.IsLittleEndian == bigEndian);
+        public NbtBinaryReader(Stream input) { this.input = input; }
+        
+        public byte ReadByte() {
+            int value = input.ReadByte();
+            if (value == -1) throw new EndOfStreamException();
+            
+            return (byte)value;
         }
 
-        public NbtTagType ReadTagType() {
-            int type = ReadByte();
-            if (type < 0) throw new EndOfStreamException();
-            if (type > (int)NbtTagType.IntArray)
-                throw new NbtFormatException("NBT tag type out of range: " + type);
-            return (NbtTagType)type;
+        public short ReadInt16() {
+            FillBuffer(buffer, 2);
+            return MemUtils.ReadI16_BE(buffer, 0);
         }
 
-        public override short ReadInt16() {
-            if (swapNeeded) {
-                return Swap(base.ReadInt16());
-            }
-            return base.ReadInt16();
+        public int ReadInt32() {
+            FillBuffer(buffer, 4);
+            return MemUtils.ReadI32_BE(buffer, 0);
         }
 
-        public override int ReadInt32() {
-            if (swapNeeded) {
-                return Swap(base.ReadInt32());
-            }
-            return base.ReadInt32();
+        public long ReadInt64() {
+            FillBuffer(buffer, 8);
+            uint hi = (uint)MemUtils.ReadI32_BE(buffer, 0);
+            uint lo = (uint)MemUtils.ReadI32_BE(buffer, 4);
+            
+            ulong raw = ((ulong)hi << 32) | lo;
+            return (long)raw;
         }
 
-        public override long ReadInt64() {
-            if (swapNeeded) {
-                return Swap(base.ReadInt64());
-            }
-            return base.ReadInt64();
+        public unsafe float ReadSingle() {
+            int raw = ReadInt32();
+            return *(float*)&raw;
         }
 
-        public override float ReadSingle() {
-            if (swapNeeded) {
-                FillBuffer(sizeof(float));
-                Array.Reverse(buffer, 0, sizeof(float));
-                return BitConverter.ToSingle(buffer, 0);
-            }
-            return base.ReadSingle();
+        public unsafe double ReadDouble() {
+            long raw = ReadInt64();
+            return *(double*)&raw;
         }
 
-        public override double ReadDouble() {
-            if (swapNeeded) {
-                FillBuffer(sizeof(double));
-                Array.Reverse(buffer);
-                return BitConverter.ToDouble(buffer, 0);
-            }
-            return base.ReadDouble();
-        }
-
-        public override string ReadString() {
+        public string ReadString() {
             short length = ReadInt16();
             if (length < 0) {
                 throw new InvalidDataException("Negative string length given");
             }
             
-            if (length < strBuffer.Length) {
-                int offset = 0;
-                while (offset < length) {
-                    int read = BaseStream.Read(strBuffer, offset, length - offset);
-                    if (read == 0) throw new EndOfStreamException();
-                    offset += read;
-                }
-                return Encoding.UTF8.GetString(strBuffer, 0, length);
+            if (length < buffer.Length) {
+                FillBuffer(buffer, length);                
+                return Encoding.UTF8.GetString(buffer, 0, length);
             } else {
                 byte[] data = ReadBytes(length);
-                if (data.Length < length) throw new EndOfStreamException();
                 return Encoding.UTF8.GetString(data);
             }
         }
+        
+        public byte[] ReadBytes(int count) {
+            if (count < 0) throw new ArgumentOutOfRangeException();
+            
+            byte[] array = new byte[count];
+            FillBuffer(array, count);
+            return array;
+        }
 
-        new void FillBuffer(int numBytes) {
+        void FillBuffer(byte[] dst, int count) {
             int offset = 0;
-            do {
-                int num = BaseStream.Read(buffer, offset, numBytes - offset);
-                if (num == 0) throw new EndOfStreamException();
-                offset += num;
-            } while (offset < numBytes);
+            
+            while (count > 0) 
+            {
+                int read = input.Read(dst, offset, count);
+                if (read == 0) throw new EndOfStreamException();
+                
+                offset += read;
+                count  -= read;
+            }
         }
-
-        static short Swap(short v) {
-            return (short)((v >> 8) & 0x00FF | (v << 8) & 0xFF00);
+        
+        
+        int depth;
+        public void IncreaseDepth() {
+            depth++;
+            if (depth > 32) throw new InvalidDataException("NBT depth too deep");
         }
-
-        static int Swap(int v) {
-            uint v2 = (uint)v;
-            return
-                (int)
-                ((v2 >> 24) & 0x000000FF | (v2 >> 8) & 0x0000FF00 | (v2 << 8) & 0x00FF0000 |
-                 (v2 << 24) & 0xFF000000);
-        }
-
-        static long Swap(long v) {
-            return (Swap((int)v) & uint.MaxValue) << 32 | Swap((int)(v >> 32)) & uint.MaxValue;
+        
+        public void DecreaseDepth() {
+            depth--;
         }
     }
 
     /// <summary> Represents a complete NBT file. </summary>
     public sealed class NbtFile {
         public NbtCompound RootTag;
-        public NbtFile() { RootTag = new NbtCompound(""); }
+        public NbtFile() { RootTag = new NbtCompound(); }
 
         public void LoadFromStream(Stream stream) {
             if (stream == null) throw new ArgumentNullException("stream");
 
-            using (GZipStream decStream = new GZipStream(stream, CompressionMode.Decompress, true)) {
+            using (GZipStream decStream = new GZipStream(stream, CompressionMode.Decompress, true)) 
+            {
                 // Size of buffers that are used to avoid frequent reads from / writes to compressed streams
                 BufferedStream buffered = new BufferedStream(decStream, 8*1024);
                 
                 // Make sure the first byte in this file is the tag for a TAG_Compound
                 int header = buffered.ReadByte();
                 if (header < 0) throw new EndOfStreamException();
-                if (header != (int)NbtTagType.Compound)
-                    throw new NbtFormatException("Given NBT stream does not start with a TAG_Compound");
+                if (header != (int)NbtTagType.TAG_COMPOUND)
+                    throw new InvalidDataException("Given NBT stream does not start with a TAG_Compound");
                 
-                NbtBinaryReader reader = new NbtBinaryReader(buffered, true);
-                NbtCompound rootCompound = new NbtCompound(reader.ReadString());
+                NbtBinaryReader reader = new NbtBinaryReader(buffered);
+                string rootName = reader.ReadString();
+                NbtCompound rootCompound = new NbtCompound();
                 rootCompound.ReadTag(reader);
                 RootTag = rootCompound;
             }
         }
     }
 
-    public sealed class NbtFormatException : Exception {
-        internal NbtFormatException(string message) : base(message) {}
-    }
-
     /// <summary> Enumeration of named binary tag types, and their corresponding codes. </summary>
-    public enum NbtTagType : byte {
+    public static class NbtTagType
+    {
         /// <summary> TAG_End: This unnamed tag serves no purpose but to signify the end of an open TAG_Compound. </summary>
-        End = 0x00,
+        public const byte TAG_END = 0x00;
         /// <summary> TAG_Byte: A single byte. </summary>
-        Byte = 0x01,
+        public const byte TAG_BYTE = 0x01;
         /// <summary> TAG_Short: A single signed 16-bit integer. </summary>
-        Short = 0x02,
+        public const byte TAG_SHORT = 0x02;
         /// <summary> TAG_Int: A single signed 32-bit integer. </summary>
-        Int = 0x03,
+        public const byte TAG_INT = 0x03;
         /// <summary> TAG_Long: A single signed 64-bit integer. </summary>
-        Long = 0x04,
+        public const byte TAG_LONG = 0x04;
         /// <summary> TAG_Float: A single IEEE-754 single-precision floating point number. </summary>
-        Float = 0x05,
+        public const byte TAG_FLOAT = 0x05;
         /// <summary> TAG_Double: A single IEEE-754 double-precision floating point number. </summary>
-        Double = 0x06,
+        public const byte TAG_DOUBLE = 0x06;
         /// <summary> TAG_Byte_Array: A length-prefixed array of bytes. </summary>
-        ByteArray = 0x07,
+        public const byte TAG_BYTE_ARRAY = 0x07;
         /// <summary> TAG_String: A length-prefixed UTF-8 string. </summary>
-        String = 0x08,
+        public const byte TAG_STRING = 0x08;
         /// <summary> TAG_List: A list of nameless tags, all of the same type. </summary>
-        List = 0x09,
+        public const byte TAG_LIST = 0x09;
         /// <summary> TAG_Compound: A set of named tags. </summary>
-        Compound = 0x0a,
-        /// <summary> TAG_Byte_Array: A length-prefixed array of signed 32-bit integers. </summary>
-        IntArray = 0x0b
+        public const byte TAG_COMPOUND = 0x0a;
+        /// <summary> TAG_Int_Array: A length-prefixed array of signed 32-bit integers. </summary>
+        public const byte TAG_INT_ARRAY = 0x0b;
     }
 }
