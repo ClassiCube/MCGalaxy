@@ -129,8 +129,14 @@ namespace MCGalaxy.Gui.Components {
         }
 
         void HandleLinkClicked(object sender, System.Windows.Forms.LinkClickedEventArgs e) {
-            if (!Popup.OKCancel("Never open links from people that you don't trust!", "Warning!!")) return;
-            GuiUtils.OpenBrowser(e.LinkText);
+            string url = e.LinkText;
+            // TODO general 'is HTTPS url' function?
+            if (!(url.CaselessStarts("http://") || url.CaselessStarts("https://"))) return;
+            
+            if (!Popup.OKCancel("Never open links from people that you don't trust!\n\n" +
+                                "Are you sure you want to go to " + url + " ?", "Warning!!")) return;
+            
+            GuiUtils.OpenBrowser(url);
         }
 
         /// <summary> Scrolls to the end of the log </summary>
