@@ -26,29 +26,20 @@ namespace MCGalaxy.Commands.Misc {
 
         public override void Use(Player p, string message, CommandData data) {
             if (p.cmdTimer) { p.Message("Can only have one timer at a time. Use /abort to cancel your previous timer."); return; }
-            if (message.Length == 0) { Help(p); return; }
-
-            int TotalTime = 0;
-            try
-            {
-                string[] bits = message.SplitSpaces(2);
-                TotalTime = int.Parse(bits[0]);
-                message   = bits[1];
-            }
-            catch
-            {
-                TotalTime = 60;
-            }
-
-            if (TotalTime > 300) { p.Message("Cannot have more than 5 minutes in a timer"); return; }
+            string[] bits = message.SplitSpaces(2);
+            if (bits.Length < 2) { Help(p); return; }
+                
+            // TODO use timespans instead of integers
+            int time = 0;
+            if (!CommandParser.GetInt(p, bits[0], "time", ref time, 1, 300)) return;
 
             TimerArgs args = new TimerArgs();
-            args.Message = message;
-            args.Repeats = (int)(TotalTime / 5) + 1;
-            args.Player  = p;
+            args.Message   = bits[1];
+            args.Repeats   = (int)(time / 5) + 1;
+            args.Player    = p;
             
             p.cmdTimer = true;
-            p.level.Message("Timer lasting for " + TotalTime + " seconds has started.");
+            p.level.Message("Timer lasting for " + time + " seconds has started.");
             p.level.Message(args.Message);
             Server.MainScheduler.QueueRepeat(TimerCallback, args, TimeSpan.FromSeconds(5));
         }

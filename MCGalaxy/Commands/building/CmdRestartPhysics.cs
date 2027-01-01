@@ -78,11 +78,11 @@ namespace MCGalaxy.Commands.Building {
             if (!CommandParser.GetByte(p, arg, "Value", ref value)) return false;
             
             switch (name) {
-                case "drop": type = PhysicsArgs.Drop; return true;
-                case "explode": type = PhysicsArgs.Explode; return true;
-                case "dissipate": type = PhysicsArgs.Dissipate; return true;
-                case "wait": type = PhysicsArgs.Wait; return true;
-                case "rainbow": type = PhysicsArgs.Rainbow; return true;
+                    case "drop": type = PhysicsArgs.Drop; return true;
+                    case "explode": type = PhysicsArgs.Explode; return true;
+                    case "dissipate": type = PhysicsArgs.Dissipate; return true;
+                    case "wait": type = PhysicsArgs.Wait; return true;
+                    case "rainbow": type = PhysicsArgs.Rainbow; return true;
             }
             p.Message(name + " type is not supported.");
             return false;
@@ -93,26 +93,9 @@ namespace MCGalaxy.Commands.Building {
             List<int> buffer = new List<int>();
             Level lvl = p.level;
             
-            ushort minX = (ushort)Math.Min(m[0].X, m[1].X), maxX = (ushort)Math.Max(m[0].X, m[1].X);
-            ushort minY = (ushort)Math.Min(m[0].Y, m[1].Y), maxY = (ushort)Math.Max(m[0].Y, m[1].Y);
-            ushort minZ = (ushort)Math.Min(m[0].Z, m[1].Z), maxZ = (ushort)Math.Max(m[0].Z, m[1].Z);
-            
             int maxCount = args.Raw == 0 ?
                 Server.Config.PhysicsRestartNormLimit : Server.Config.PhysicsRestartLimit;
-            
-            for (ushort y = minY; y <= maxY; y++)
-                for (ushort z = minZ; z <= maxZ; z++)
-                    for (ushort x = minX; x <= maxX; x++)
-            {
-                int index; // TODO fast index calc, use FastGetBlock
-                BlockID cur = lvl.GetBlock(x, y, z, out index);
-                
-                if (cur == Block.Air) continue;
-                if (!lvl.CheckAffect(p, x, y, z, cur, Block.Air)) continue; // TODO check revert block rather than air
-                if (buffer.Count > maxCount) break;
-                
-                buffer.Add(index);
-            }
+            GetCandidates(p, lvl, m, maxCount, buffer);
 
             if (args.Raw == 0) {
                 if (buffer.Count > maxCount) {
@@ -126,11 +109,33 @@ namespace MCGalaxy.Commands.Building {
                 return false;
             }
 
-            foreach (int index in buffer) {
+            foreach (int index in buffer) 
+            {
                 lvl.AddCheck(index, true, args);
             }
             p.Message("Activated {0} blocks.", buffer.Count);
             return true;
+        }
+        
+        static void GetCandidates(Player p, Level lvl, Vec3S32[] m, 
+                                  int maxCount, List<int> buffer) {
+            ushort minX = (ushort)Math.Min(m[0].X, m[1].X), maxX = (ushort)Math.Max(m[0].X, m[1].X);
+            ushort minY = (ushort)Math.Min(m[0].Y, m[1].Y), maxY = (ushort)Math.Max(m[0].Y, m[1].Y);
+            ushort minZ = (ushort)Math.Min(m[0].Z, m[1].Z), maxZ = (ushort)Math.Max(m[0].Z, m[1].Z);
+            
+            for (ushort y = minY; y <= maxY; y++)
+                for (ushort z = minZ; z <= maxZ; z++)
+                    for (ushort x = minX; x <= maxX; x++)
+            {
+                int index; // TODO fast index calc, use FastGetBlock
+                BlockID cur = lvl.GetBlock(x, y, z, out index);
+                
+                if (cur == Block.Air) continue;
+                if (!lvl.CheckAffect(p, x, y, z, cur, Block.Air)) continue; // TODO check revert block rather than air
+                if (buffer.Count > maxCount) return;
+                
+                buffer.Add(index);
+            }
         }
         
         public override void Help(Player p) {
