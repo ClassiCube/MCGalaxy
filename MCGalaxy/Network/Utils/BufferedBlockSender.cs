@@ -96,7 +96,9 @@ namespace MCGalaxy.Network
             IGameSession s = p.Session;
             #if TEN_BIT_BLOCKS
             if (s.hasExtBlocks) {
-                if (s.hasBulkBlockUpdate && count >= 150) {
+                // I genuinely do not understand how MakeBulkExt works but it's fucking up block IDs over 767.
+                // For now, I'll just make it go through the slow path of MakeExt until someone can think of a fix.
+                if (s.hasBulkBlockUpdate && count >= 150 && s.MaxRawBlock <= Block.MaxRawOld) {
                     if (extBulk == null) extBulk = MakeBulkExt();
                     return extBulk;
                 } else {

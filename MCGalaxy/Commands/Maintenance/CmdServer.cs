@@ -40,6 +40,7 @@ namespace MCGalaxy.Commands.Maintenance {
                     case "import": DoImport(p, args); break;
                     case "update" : p.Message("Use &T/Update &Sto update the server"); break;
                     case "upgradeblockdb": DoBlockDBUpgrade(p, args); break;
+                    case "updateblockdb": DoBlockDBUpdate(p, args); break;
                     default: Help(p); break;
             }
         }
@@ -143,6 +144,23 @@ namespace MCGalaxy.Commands.Maintenance {
                 }
             }
         }
+
+        void DoBlockDBUpdate(Player p, string[] args) {
+            if (args.Length == 1 || !args[1].CaselessEq("confirm")) {
+                p.Message("This will convert all the .cbdb BlockDB files to a more efficient version of the file format.");
+                p.Message("Note: This requires that you already have .cbdb files instead of SQL (see /Server upgradeblockdb)");
+                p.Message("Type &T/Server updateblockdb confirm &Sto begin");
+            } else if (DBUpdater.Updating) {
+                p.Message("BlockDB update is already in progress.");
+            } else {
+                try {
+                    DBUpdater.Lock();
+                    DBUpdater.UpdateAll();
+                } finally {
+                    DBUpdater.Unlock();
+                }
+            }
+        }
         
         public override void Help(Player p, string message) {
             if (message.CaselessEq("backup")) {
@@ -167,6 +185,7 @@ namespace MCGalaxy.Commands.Maintenance {
             p.Message("&T/Server import [name] &H- Imports a backed up database table");
             p.Message("&T/Server upgradeblockdb &H- Dumps BlockDB tables from database");
             p.Message("&HOnly useful when upgrading from a very old {0} version", Server.SoftwareName);
+            p.Message("&T/Server updateblockdb &H- Updates .cbdb BlockDB files");
         }
     }
 }

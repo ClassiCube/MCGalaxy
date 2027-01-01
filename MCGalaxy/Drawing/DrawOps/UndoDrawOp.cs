@@ -105,8 +105,7 @@ namespace MCGalaxy.Drawing.Ops
                 return;
             }
             
-            const int flags = BlockDBFlags.UndoOther | BlockDBFlags.UndoSelf;
-            if ((e.Flags & flags) != 0) {
+            if ((e.Flags & BlockDBFlags.BlockEditBitmap) == BlockDBFlags.UndoOther || (e.Flags & BlockDBFlags.BlockEditBitmap) == BlockDBFlags.UndoSelf) {
                 Player.Message("&WThis undo overlaps with previous undos, " +
                                "so undoing may take longer..");
                 oldest = new Dictionary<int, BlockID>();

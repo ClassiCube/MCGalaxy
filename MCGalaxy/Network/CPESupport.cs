@@ -162,7 +162,7 @@ namespace MCGalaxy
             new CpeExtension(CpeExt.ToggleBlockList,     "Allows server to toggle client inventory on and off"),
             new CpeExtension(CpeExt.AmpersandSupport,    "Allows literal '&' in chat messages without escaping to '%'"),
             #if TEN_BIT_BLOCKS
-            new CpeExtension(CpeExt.ExtBlocks,           "Allows using block IDs over 255 in block definitions"),
+            new CpeExtension(CpeExt.ExtBlocks,           "Allows using block IDs over 255 in block definitions", 2),
             #endif
         };
         internal static CpeExt[] Empty = new CpeExt[0];

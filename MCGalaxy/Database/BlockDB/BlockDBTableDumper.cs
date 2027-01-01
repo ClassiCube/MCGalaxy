@@ -28,13 +28,14 @@ namespace MCGalaxy.DB
     /// <summary> Exports a BlockDB table to the new binary format. </summary>
     public sealed class BlockDBTableDumper 
     {       
+        public const int BulkEntries = BlockDBFile.BulkEntries;
         string mapName;
         Dictionary<string, int> nameCache = new Dictionary<string, int>();
         Stream stream;
         bool errorOccurred;
         Vec3U16 dims;
         BlockDBEntry entry;
-        FastList<BlockDBEntry> buffer = new FastList<BlockDBEntry>(4096);
+        FastList<BlockDBEntry> buffer = new FastList<BlockDBEntry>(BulkEntries+1);
         uint entriesWritten;
         
         public void DumpTable(string table) {
@@ -62,6 +63,7 @@ namespace MCGalaxy.DB
             
             try {
                 if (stream == null) {
+                    DBUpdater.Update(mapName);
                     stream = File.Create(BlockDBFile.DumpPath(mapName));
                     string lvlPath = LevelInfo.MapPath(mapName);
                     dims = IMapImporter.Formats[0].ReadDimensions(lvlPath);
@@ -79,7 +81,7 @@ namespace MCGalaxy.DB
                 UpdateCoords(record);
                 UpdatePlayerID(record);
                 UpdateTimestamp(record);
-                
+
                 buffer.Add(entry);
                 WriteBuffer(false);
             } catch (Exception ex) {
@@ -90,9 +92,9 @@ namespace MCGalaxy.DB
         
         void WriteBuffer(bool force) {
             if (buffer.Count == 0) return;
-            if (!force && buffer.Count < 4096) return;
+            if (!force && buffer.Count < BulkEntries) return;
             
-            BlockDBFile.V1.WriteEntries(stream, buffer);
+            BlockDBFile.Format.WriteEntries(stream, dims, buffer);
             buffer.Count = 0;
         }
         
@@ -100,12 +102,26 @@ namespace MCGalaxy.DB
             string path = BlockDBFile.FilePath(mapName);
             if (!File.Exists(path) || stream == null) return;
             
-            byte[] bulk = new byte[4096];
+            FastList<BlockDBEntry> entries = new FastList<BlockDBEntry>(BulkEntries+1);
             using (Stream cbdb = File.OpenRead(path)) {
-                cbdb.Read(bulk, 0, BlockDBFile.EntrySize); // header
-                int read = 0;
-                while ((read = cbdb.Read(bulk, 0, 4096)) > 0) {
-                    stream.Write(bulk, 0, read);
+                //cbdb.Read(bulk, 0, BlockDBFile.HeaderSizeMin); // header
+                //ushort fileVersion = BlockDBFile.ReadU16(bulk, BlockDBFile.HeaderIndexVersion);
+                //Vec3U16 dims;
+                //BlockDBFile formatCbdb = BlockDBFile.ReadHeader(cbdb, out dims);
+                // Shouldn't need to read format since the update at the top should guarantee latest version
+
+                BlockDBFile.Format.ReadForward(cbdb, dims, BlockDBFile.ReadFilter.OutputAll, entry => {
+                    if (entries.Count == BulkEntries) {
+                        BlockDBFile.Format.WriteEntries(stream, dims, entries);
+                        entries.Clear();
+                    }
+                    
+                    entries.Add(entry);
+                    return BlockDBFile.EntryActionReturn.Success;
+                });
+
+                if (entries.Count > 0) {
+                    BlockDBFile.Format.WriteEntries(stream, dims, entries);
                 }
             }
         }

@@ -61,7 +61,7 @@ namespace MCGalaxy.Drawing.Ops
         void RedoBlock(BlockDBEntry e) {
             BlockID block = e.OldBlock;
             if (block == Block.Invalid) return; // Exported BlockDB SQL table entries don't have previous block
-            if ((e.Flags & BlockDBFlags.UndoSelf) == 0) return; // not an undo
+            if ((e.Flags & BlockDBFlags.BlockEditBitmap) != BlockDBFlags.UndoSelf) return; // not an undo
             
             int x = e.Index % dims.X;
             int y = (e.Index / dims.X) / dims.Z;

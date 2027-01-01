@@ -62,18 +62,19 @@ namespace MCGalaxy.DB
                            exit.X, exit.Y, exit.Z, exit.Map);
         }
         
-        static string FormatReason(ushort flags) {
-            if ((flags & BlockDBFlags.Painted) != 0)   return " (Painted)";
-            if ((flags & BlockDBFlags.Drawn) != 0)     return " (Drawn)";
-            if ((flags & BlockDBFlags.Replaced) != 0)  return " (Replaced)";
-            if ((flags & BlockDBFlags.Pasted) != 0)    return " (Pasted)";
-            if ((flags & BlockDBFlags.Cut) != 0)       return " (Cut)";
-            if ((flags & BlockDBFlags.Filled) != 0)    return " (Filled)";
-            if ((flags & BlockDBFlags.Restored) != 0)  return " (Restored)";
-            if ((flags & BlockDBFlags.UndoOther) != 0) return " (UndoneOther)";
-            if ((flags & BlockDBFlags.UndoSelf) != 0)  return " (UndoneSelf)";
-            if ((flags & BlockDBFlags.RedoSelf) != 0)  return " (RedoneSelf)";
-            if ((flags & BlockDBFlags.FixGrass) != 0)  return " (FixGrass)";
+        static string FormatReason(uint flags) {
+            ushort mask = BlockDBFlags.BlockEditBitmap;
+            if ((flags & mask) == BlockDBFlags.Painted)     return " (Painted)";
+            if ((flags & mask) == BlockDBFlags.Drawn)       return " (Drawn)";
+            if ((flags & mask) == BlockDBFlags.Replaced)    return " (Replaced)";
+            if ((flags & mask) == BlockDBFlags.Pasted)      return " (Pasted)";
+            if ((flags & mask) == BlockDBFlags.Cut)         return " (Cut)";
+            if ((flags & mask) == BlockDBFlags.Filled)      return " (Filled)";
+            if ((flags & mask) == BlockDBFlags.Restored)    return " (Restored)";
+            if ((flags & mask) == BlockDBFlags.UndoOther)   return " (UndoneOther)";
+            if ((flags & mask) == BlockDBFlags.UndoSelf)    return " (UndoneSelf)";
+            if ((flags & mask) == BlockDBFlags.RedoSelf)    return " (RedoneSelf)";
+            if ((flags & mask) == BlockDBFlags.FixGrass)    return " (FixGrass)";
             return "";
         }
     }
